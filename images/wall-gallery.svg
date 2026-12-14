@@ -1,99 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
-  <defs>
-    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4a6452"/>
-      <stop offset=".5" stop-color="#3d5446"/>
-      <stop offset="1" stop-color="#304438"/>
-    </linearGradient>
-    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#080c09" stop-opacity=".8"/>
-      <stop offset="1" stop-color="#080c09" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#111b15" stop-opacity=".9"/>
-      <stop offset="1" stop-color="#111b15" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="side2" x1="1" y1="0" x2="0" y2="0">
-      <stop offset="0" stop-color="#0c140f" stop-opacity=".93"/>
-      <stop offset="1" stop-color="#0c140f" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#b79a6b"/>
-      <stop offset=".45" stop-color="#8a6d47"/>
-      <stop offset="1" stop-color="#523c25"/>
-    </linearGradient>
-    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#817050"/>
-      <stop offset="1" stop-color="#56432b"/>
-    </linearGradient>
-    <radialGradient id="vignette" cx=".5" cy=".45" r=".82">
-      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000" stop-opacity=".52"/>
-    </radialGradient>
-    <radialGradient id="wash" cx=".5" cy="0" r=".75">
-      <stop offset="0" stop-color="#ffe9bb" stop-opacity=".16"/>
-      <stop offset=".55" stop-color="#ffe9bb" stop-opacity=".04"/>
-      <stop offset="1" stop-color="#ffe9bb" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="damask" width="136" height="136" patternUnits="userSpaceOnUse">
-      <g fill="none" stroke="#dce7d0" stroke-width="1.1" opacity=".075">
-        <path d="M68 22c10 13 10 25 0 38-10-13-10-25 0-38z"/>
-        <path d="M68 114c-10-13-10-25 0-38 10 13 10 25 0 38z"/>
-        <path d="M22 68c13-10 25-10 38 0-13 10-25 10-38 0z"/>
-        <path d="M114 68c-13 10-25 10-38 0 13-10 25-10 38 0z"/>
-        <circle cx="68" cy="68" r="3.6"/>
-      </g>
-    </pattern>
-    <pattern id="stripes" width="30" height="30" patternUnits="userSpaceOnUse">
-      <rect width="1" height="30" fill="#ffffff" opacity=".016"/>
-    </pattern>
-    <filter id="grain">
-      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/>
-      <feColorMatrix type="saturate" values="0"/>
-      <feComponentTransfer><feFuncA type="linear" slope=".045"/></feComponentTransfer>
-      <feBlend in="SourceGraphic" mode="multiply"/>
-    </filter>
-    <filter id="railShadow" x="-10%" y="-200%" width="120%" height="500%">
-      <feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#000" flood-opacity=".55"/>
-    </filter>
-  </defs>
-
-  <rect width="1920" height="1080" fill="url(#wall)"/>
-  <rect width="1920" height="1080" fill="url(#damask)"/>
-  <rect width="1920" height="1080" fill="url(#stripes)"/>
-  <rect width="155" height="1080" fill="url(#side)"/>
-  <rect x="1765" width="155" height="1080" fill="url(#side2)"/>
-  <rect width="1920" height="92" fill="url(#top)"/>
-
-  <!-- picture rail -->
-  <g filter="url(#railShadow)">
-    <rect x="0" y="76" width="1920" height="20" fill="url(#rail)"/>
-    <rect x="0" y="76" width="1920" height="5" fill="#d2b986" opacity=".65"/>
-    <rect x="0" y="92" width="1920" height="5" fill="#2d2014" opacity=".7"/>
-  </g>
-
-  <!-- soft gallery wash -->
-  <rect width="1920" height="1080" fill="url(#wash)"/>
-
-  <!-- panel seams -->
-  <g fill="none" stroke-linecap="round">
-    <path d="M138 0v926M1782 0v926" stroke="#17241b" stroke-width="3" opacity=".55"/>
-    <path d="M142 0v926M1778 0v926" stroke="#72856d" stroke-width="1" opacity=".18"/>
-  </g>
-
-  <!-- baseboard + floor -->
-  <rect y="926" width="1920" height="38" fill="#b7b3a1"/>
-  <rect y="926" width="1920" height="6" fill="#e1ddcb"/>
-  <rect y="948" width="1920" height="16" fill="#8f8b79"/>
-  <rect y="964" width="1920" height="116" fill="url(#floor)"/>
-  <g stroke="#4f4d33" stroke-width="2" opacity=".5">
-    <path d="M0 1004h1920M0 1044h1920"/>
-    <path d="M280 964v116M640 964v116M1000 964v116M1360 964v116M1680 964v116"/>
-  </g>
-  <g stroke="#a5a272" stroke-width="1" opacity=".18">
-    <path d="M360 1006v34M1120 1006v34M1560 1046v32"/>
-  </g>
-
-  <rect width="1920" height="1080" fill="url(#vignette)"/>
-  <rect width="1920" height="1080" filter="url(#grain)" opacity=".5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" stroke-linejoin="round" stroke-linecap="round"><defs><pattern id="stripe" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="90" height="90" fill="#b8665a"/><path d="M45 0V90" stroke="#a35247" stroke-width="22"/><path d="M0 45H90" stroke="#a35247" stroke-width="3"/><circle cx="0" cy="45" r="7" fill="#a35247"/><circle cx="90" cy="45" r="7" fill="#a35247"/></pattern></defs>
+<rect width="1920" height="1080" fill="url(#stripe)"/>
+<rect x="-6" y="850" width="1932" height="16" rx="0" fill="#6b4a30" stroke="#231e1a" stroke-width="6" />
+<rect x="60" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="300" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="540" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="780" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1020" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1260" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1500" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1740" y="890" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="-6" y="850" width="1932" height="26" rx="0" fill="#a9794c" stroke="#231e1a" stroke-width="6" />
+<rect x="-6" y="864" width="1932" height="62" rx="0" fill="#c9a36d" stroke="#231e1a" stroke-width="6" />
+<rect x="-6" y="926" width="1932" height="174" rx="0" fill="#4f6f6a" stroke="#231e1a" stroke-width="6" />
+<path d="M0 976H1920" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M0 1030H1920" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M0 926V976M130 976V1030M0 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M260 926V976M390 976V1030M260 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M520 926V976M650 976V1030M520 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M780 926V976M910 976V1030M780 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1040 926V976M1170 976V1030M1040 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1300 926V976M1430 976V1030M1300 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1560 926V976M1690 976V1030M1560 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1820 926V976M1950 976V1030M1820 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M120 150Q150 200 180 150Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
+<rect x="142" y="112" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
+<path d="M930 150Q960 200 990 150Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
+<rect x="952" y="112" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
+<path d="M1740 150Q1770 200 1800 150Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
+<rect x="1762" y="112" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
+<path d="M1757 70v46M1737 84l20 14 20-14M1737 110l20-14 20 14" stroke="#231e1a" stroke-width="4" fill="none" opacity=".3"/>
 </svg>

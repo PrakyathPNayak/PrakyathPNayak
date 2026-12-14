@@ -1,102 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
-  <defs>
-    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4a6450"/>
-      <stop offset=".5" stop-color="#3f5646"/>
-      <stop offset="1" stop-color="#324639"/>
-    </linearGradient>
-    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#070b08" stop-opacity=".85"/>
-      <stop offset="1" stop-color="#070b08" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#101a14" stop-opacity=".92"/>
-      <stop offset="1" stop-color="#101a14" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="side2" x1="1" y1="0" x2="0" y2="0">
-      <stop offset="0" stop-color="#0b130e" stop-opacity=".95"/>
-      <stop offset="1" stop-color="#0b130e" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#817050"/>
-      <stop offset="1" stop-color="#56432b"/>
-    </linearGradient>
-    <radialGradient id="vignette" cx=".5" cy=".46" r=".8">
-      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000" stop-opacity=".52"/>
-    </radialGradient>
-    <radialGradient id="doorGlowRed" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#b33a3a" stop-opacity=".3"/>
-      <stop offset="1" stop-color="#b33a3a" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="doorGlowBlue" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#2e6f99" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#2e6f99" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="doorGlowPurple" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#6b3e97" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#6b3e97" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="damask" width="144" height="144" patternUnits="userSpaceOnUse">
-      <g fill="none" stroke="#dbe6ce" stroke-width="1.2" opacity=".105">
-        <path d="M72 22c11 14 11 26 0 40-11-14-11-26 0-40z"/>
-        <path d="M72 122c-11-14-11-26 0-40 11 14 11 26 0 40z"/>
-        <path d="M22 72c14-11 26-11 40 0-14 11-26 11-40 0z"/>
-        <path d="M122 72c-14 11-26 11-40 0 14-11 26-11 40 0z"/>
-        <circle cx="72" cy="72" r="4"/>
-        <path d="M56 56c8 0 16 8 16 16M88 88c-8 0-16-8-16-16"/>
-      </g>
-    </pattern>
-    <pattern id="stripes" width="28" height="28" patternUnits="userSpaceOnUse">
-      <rect width="1" height="28" fill="#ffffff" opacity=".018"/>
-    </pattern>
-    <filter id="grain">
-      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11"/>
-      <feColorMatrix type="saturate" values="0"/>
-      <feComponentTransfer><feFuncA type="linear" slope=".05"/></feComponentTransfer>
-      <feBlend in="SourceGraphic" mode="multiply"/>
-    </filter>
-    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000" flood-opacity=".6"/>
-    </filter>
-  </defs>
-
-  <rect width="1920" height="1080" fill="url(#wall)"/>
-  <rect width="1920" height="1080" fill="url(#damask)"/>
-  <rect width="1920" height="1080" fill="url(#stripes)"/>
-  <rect width="155" height="1080" fill="url(#side)"/>
-  <rect x="1765" width="155" height="1080" fill="url(#side2)"/>
-  <rect width="1920" height="90" fill="url(#top)"/>
-
-  <!-- panel seams -->
-  <g fill="none" stroke-linecap="round">
-    <path d="M128 0v928M1792 0v928" stroke="#18241c" stroke-width="3" opacity=".65"/>
-    <path d="M132 0v928M1788 0v928" stroke="#6d7f66" stroke-width="1" opacity=".22"/>
-  </g>
-
-  <!-- door light pools -->
-  <ellipse cx="422" cy="645" rx="250" ry="330" fill="url(#doorGlowRed)"/>
-  <ellipse cx="956" cy="645" rx="250" ry="330" fill="url(#doorGlowBlue)"/>
-  <ellipse cx="1490" cy="645" rx="250" ry="330" fill="url(#doorGlowPurple)"/>
-
-  <!-- baseboard + floor -->
-  <rect y="928" width="1920" height="36" fill="#b7b3a1"/>
-  <rect y="928" width="1920" height="6" fill="#e1ddcb"/>
-  <rect y="948" width="1920" height="16" fill="#8f8b79"/>
-  <rect y="964" width="1920" height="116" fill="url(#floor)"/>
-  <g stroke="#4f4d33" stroke-width="2" opacity=".55">
-    <path d="M0 1004h1920M0 1044h1920"/>
-    <path d="M260 964v116M620 964v116M980 964v116M1340 964v116M1660 964v116"/>
-  </g>
-  <g stroke="#a5a272" stroke-width="1" opacity=".22">
-    <path d="M330 1006v34M1080 1006v34M1540 1046v32"/>
-  </g>
-
-  <!-- light spilled onto the floor -->
-  <ellipse cx="422" cy="1016" rx="285" ry="74" fill="url(#doorGlowRed)"/>
-  <ellipse cx="956" cy="1016" rx="285" ry="74" fill="url(#doorGlowBlue)"/>
-  <ellipse cx="1490" cy="1016" rx="285" ry="74" fill="url(#doorGlowPurple)"/>
-
-  <rect width="1920" height="1080" fill="url(#vignette)"/>
-  <rect width="1920" height="1080" filter="url(#grain)" opacity=".55"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" stroke-linejoin="round" stroke-linecap="round"><defs><pattern id="rose" width="110" height="110" patternUnits="userSpaceOnUse"><rect width="110" height="110" fill="#7a6a8c"/><circle cx="55" cy="55" r="30" fill="none" stroke="#66577a" stroke-width="5"/><circle cx="55" cy="55" r="10" fill="#66577a"/><path d="M0 0L14 14M110 0L96 14M0 110L14 96M110 110L96 96" stroke="#66577a" stroke-width="5"/></pattern></defs>
+<rect width="1920" height="1080" fill="url(#rose)"/>
+<rect x="-6" y="690" width="1932" height="150" rx="0" fill="#5f4a3a" stroke="#231e1a" stroke-width="6" />
+<rect x="60" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="300" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="540" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="780" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1020" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1260" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1500" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="1740" y="730" width="180" height="110" rx="4" fill="#7a4f31" stroke="#231e1a" stroke-width="5" />
+<rect x="-6" y="690" width="1932" height="26" rx="0" fill="#a9794c" stroke="#231e1a" stroke-width="6" />
+<rect x="-6" y="838" width="1932" height="62" rx="0" fill="#c9a36d" stroke="#231e1a" stroke-width="6" />
+<rect x="-6" y="900" width="1932" height="200" rx="0" fill="#8a6a45" stroke="#231e1a" stroke-width="6" />
+<path d="M0 950H1920" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M0 1004H1920" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M0 900V950M130 950V1004M0 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M260 900V950M390 950V1004M260 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M520 900V950M650 950V1004M520 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M780 900V950M910 950V1004M780 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1040 900V950M1170 950V1004M1040 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1300 900V950M1430 950V1004M1300 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1560 900V950M1690 950V1004M1560 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
+<path d="M1820 900V950M1950 950V1004M1820 1004V1080" fill="none" stroke="#231e1a" stroke-width="5" />
 </svg>
