@@ -183,12 +183,12 @@
   };
 
   const WALL_SRCS = [
-    "images/wall-doors.webp?v=20261215-1", // 0: the doors
-    "images/wall-workshop.webp?v=20261215-1", // 1: projects, pinned notes, the crooked frame
-    "images/wall-gallery.webp?v=20261215-1", // 2: the gallery
-    "images/wall-study.webp?v=20261215-1", // 3: clock, mirror, safe, desk
+    "images/wall-doors.webp?v=20261215-2", // 0: the doors
+    "images/wall-workshop.webp?v=20261215-2", // 1: projects, pinned notes, the crooked frame
+    "images/wall-gallery.webp?v=20261215-2", // 2: the gallery
+    "images/wall-study.webp?v=20261215-2", // 3: clock, mirror, safe, desk
   ];
-  const CEIL_SRC = "images/ceiling.webp?v=20261215-1";
+  const CEIL_SRC = "images/ceiling.webp?v=20261215-2";
   const DOOR_WALL = 0;
   const ART_WALL = 2;
   const DOORS = [

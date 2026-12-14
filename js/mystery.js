@@ -541,7 +541,7 @@
     // It never moves while it is being watched: only between one look and the next.
     chairEl.classList.toggle("here", here);
     if (!here) return;
-    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261215-1`;
+    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261215-2`;
     if (chairEl.getAttribute("src") !== src) chairEl.src = src;
     chairEl.style.left = `${spot.left}%`;
     chairEl.style.bottom = `${spot.bottom}%`;
@@ -571,7 +571,7 @@
 
     const dark = document.createElement("img");
     dark.className = "study-dark";
-    dark.src = "images/wall-study-dark.webp?v=20261215-1";
+    dark.src = "images/wall-study-dark.webp?v=20261215-2";
     dark.alt = "";
     dark.draggable = false;
     scene.insertBefore(dark, $("#atmosphere"));
@@ -819,7 +819,7 @@
    * No windows. The camera pushes in on the thing itself, and the thing is
    * worked by hand. Positions are in the art's 1920x1080 space. */
   const ART = "images/";
-  const VER = "?v=20261215-1";
+  const VER = "?v=20261215-2";
   const ITEM_ART = {
     matchbox: "matchbox",
     "brass-key": "key",
@@ -1065,9 +1065,12 @@
     });
   }
 
+  // Four jars, five places. A jar dropped on another trades places with it.
+  const JAR_PLACES = [150, 480, 810, 1140, 1470];
+  let jarAt = [0, 1, 2, 3];
+
   function openShelf() {
     const had = !!state.solved.shelf;
-    const moved = new Set();
     const jars = ["Rust", "C++", "Go", "a moth"];
     const notes = [
       "“Rust.” It looks like wire. It behaves like wire.",
@@ -1075,29 +1078,87 @@
       "“Go.” Still growing. Nobody has watered it since 1986.",
       "No name. A moth with its eyes open.",
     ];
+    const leftOf = (place) => `${(JAR_PLACES[place] / 19.2).toFixed(2)}%`;
     closeup({
       scene: "shelf",
       from: "hs-shelf",
-      label: "Jars on a shelf",
+      label: "Jars on a shelf. Drag a jar, or use the left and right arrow keys, to move it.",
       stage: `
-        ${had ? "" : sprite("matchbox", 985, 596, 250, 184, "pickable", "Matchbox")}
-        ${[230, 570, 935, 1300].map((x, i) => sprite(`jar${i}`, x, 336, 296, 444, "jar", `Jar: ${jars[i]}`)).join("")}`,
-      lines: ["Specimens. Somebody labelled the jars and not the shelf."],
+        ${had ? "" : sprite("matchbox", 862, 596, 250, 184, "pickable", "Matchbox")}
+        ${jars.map((name, i) => sprite(`jar${i}`, JAR_PLACES[jarAt[i]], 336, 296, 444, "jar", `Jar: ${name}`)).join("")}`,
+      lines: [
+        "Specimens. Somebody labelled the jars and not the shelf.",
+        "The dust is scraped, as if they get moved about.",
+      ],
       onMount(card) {
-        $$(".jar", card).forEach((jar, i) =>
-          jar.addEventListener("click", () => {
-            sfx("creak");
-            const out = !moved.has(i);
-            if (out) moved.add(i);
-            else moved.delete(i);
-            jar.classList.toggle("slid", out);
-            say([
-              i === 2 && out && !state.solved.shelf
-                ? "There is something behind this one."
-                : notes[i],
-            ]);
-          }),
-        );
+        const els = $$(".jar", card);
+        let found = had || !jarAt.includes(2);
+        const settle = () => els.forEach((el, i) => (el.style.left = leftOf(jarAt[i])));
+        const move = (i, place) => {
+          const from = jarAt[i];
+          if (place === from || place < 0 || place >= JAR_PLACES.length) {
+            settle();
+            return;
+          }
+          const other = jarAt.indexOf(place);
+          if (other >= 0) jarAt[other] = from;
+          jarAt[i] = place;
+          settle();
+          sfx("creak");
+          if (!found && !jarAt.includes(2)) {
+            found = true;
+            say(["There was something behind that one."]);
+          }
+        };
+        els.forEach((jar, i) => {
+          jar.addEventListener("pointerdown", (ev) => {
+            if (ev.button) return;
+            ev.preventDefault();
+            jar.focus({ preventScroll: true });
+            jar.setPointerCapture(ev.pointerId);
+            const unit = card.clientWidth / 1920;
+            const startX = ev.clientX;
+            const home = JAR_PLACES[jarAt[i]];
+            let at = home;
+            let dragged = false;
+            const drag = (e) => {
+              const dx = e.clientX - startX;
+              if (!dragged && Math.abs(dx) < 6) return;
+              dragged = true;
+              jar.classList.add("held-jar");
+              at = Math.max(130, Math.min(1494, home + dx / unit));
+              jar.style.left = `${at / 19.2}%`;
+            };
+            const drop = (e) => {
+              jar.removeEventListener("pointermove", drag);
+              jar.removeEventListener("pointerup", drop);
+              jar.removeEventListener("pointercancel", drop);
+              jar.classList.remove("held-jar");
+              if (!dragged) {
+                if (e.type === "pointerup") say([notes[i]]);
+                return;
+              }
+              let best = 0;
+              JAR_PLACES.forEach((x, k) => {
+                if (Math.abs(x - at) < Math.abs(JAR_PLACES[best] - at)) best = k;
+              });
+              move(i, e.type === "pointercancel" ? jarAt[i] : best);
+            };
+            jar.addEventListener("pointermove", drag);
+            jar.addEventListener("pointerup", drop);
+            jar.addEventListener("pointercancel", drop);
+          });
+          // Enter and Space arrive as a click with no pointer behind it.
+          jar.addEventListener("click", (ev) => {
+            if (ev.detail === 0) say([notes[i]]);
+          });
+          jar.addEventListener("keydown", (ev) => {
+            const d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+            if (!d) return;
+            ev.preventDefault();
+            move(i, jarAt[i] + d);
+          });
+        });
         const boxEl = $(".pickable", card);
         if (boxEl) {
           boxEl.addEventListener("click", () => {
