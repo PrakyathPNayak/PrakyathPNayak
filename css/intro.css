@@ -72,7 +72,7 @@ body.locked {
 }
 
 .title-line {
-  font-family: "Metamorphous", "Georgia", serif;
+  font-family: "IM Fell DW Pica", Georgia, serif;
   color: var(--cream);
   opacity: 0;
   margin: 0.35em 0;
@@ -145,7 +145,7 @@ body.locked {
   bottom: 7%;
   width: 100%;
   text-align: center;
-  font-family: "Averia Serif Libre", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: clamp(15px, 2.2vw, 22px);
   color: var(--cream);
   opacity: 0;

@@ -198,7 +198,7 @@ body.needs-rotate {
 
 .rotate-title {
   margin: 0.5rem 0 0;
-  font-family: "Metamorphous", "Georgia", serif;
+  font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: clamp(22px, 5vw, 30px);
   letter-spacing: 0.08em;
   color: #f2e8c9;
@@ -206,7 +206,7 @@ body.needs-rotate {
 
 .rotate-sub {
   margin: 0;
-  font-family: "Averia Serif Libre", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: clamp(14px, 3.6vw, 17px);
   line-height: 1.5;
   color: rgba(242, 232, 201, 0.8);
@@ -220,7 +220,7 @@ body.needs-rotate {
   border-radius: 999px;
   background: transparent;
   color: #f2e8c9;
-  font-family: "Averia Serif Libre", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 16px;
   cursor: pointer;
 }

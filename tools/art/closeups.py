@@ -134,7 +134,7 @@ def mirror():
     s.ell(960, 560, 416, 502, "#38565c", sw=10, hatch=False, light=False, shade=.1)
     s.path("M1170 140l30 90-40 70 70 100-20 90M1200 230l90 20M1230 400l80-20", sw=5)
     s.raw('<path d="M620 640L1040 70h130L700 880z" fill="#dff0e6" opacity=".08"/>')
-    return mood(s, 760, 520, amb=.7)
+    return mood(s, 800, 520, amb=.5, r=1150)
 
 
 def reflection():

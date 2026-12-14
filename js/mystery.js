@@ -166,6 +166,7 @@
    * Everything the visitor thinks or overhears is spoken in one place: a rough
    * black box with white text. Click it (or press Space) for the next line. */
   let sayQueue = [];
+  let lastRoomKey = "";
 
   function roughBox() {
     // A slightly different hand-cut outline every time.
@@ -199,6 +200,14 @@
   function say(lines) {
     sayQueue = [].concat(lines).filter(Boolean);
     nextLine();
+  }
+
+  // Wait for whatever is being said to finish first.
+  function murmur(line) {
+    if (hintToast && hintToast.classList.contains("show")) {
+      sayQueue.push(line);
+      hintToast.classList.add("more");
+    } else say([line]);
   }
 
   function hint(text) {
@@ -249,7 +258,6 @@
       slot.className = "inventory-slot";
       slot.setAttribute("role", "listitem");
       slot.setAttribute("aria-label", `Inspect ${item.name}`);
-      slot.title = item.name;
       slot.innerHTML = `<span class="inventory-icon"><img src="${itemSrc(id)}" alt="" draggable="false"></span><span class="inventory-name">${item.name}</span>`;
       slot.addEventListener("click", () => {
         sfx("click");
@@ -265,7 +273,6 @@
     soundBtn.classList.toggle("muted", muted);
     soundBtn.setAttribute("aria-pressed", muted ? "false" : "true");
     soundBtn.setAttribute("aria-label", muted ? "Unmute sound (M)" : "Mute sound (M)");
-    soundBtn.title = muted ? "Sound is off" : "Sound is on";
   }
 
   function toggleSound() {
@@ -339,7 +346,7 @@
     btn.style.height = `${config.h}%`;
     btn.setAttribute("aria-label", config.label);
     btn.dataset.label = config.label;
-    btn.innerHTML = `<span class="hotspot-label">${config.label}</span>${config.markup || ""}`;
+    btn.innerHTML = `${config.markup || ""}`;
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (modalOpen || endingOpen) return;
@@ -352,6 +359,28 @@
 
   function runeMarkup() {
     return `<svg class="hotspot-rune" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M8 10l8 6 8-6M8 22l8-6 8 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
+  // Handwriting seen from too far away to read. Each card gets its own hand.
+  function scribble(seed) {
+    let n = seed * 97 + 13;
+    const r = () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648;
+    let d = "";
+    for (let y = 5; y < 46; y += 10) {
+      const end = y > 34 ? 38 + r() * 22 : 80 + r() * 18;
+      let x = 2;
+      d += `M${x} ${y}`;
+      while (x < end) {
+        const w = 2.2 + r() * 2.4;
+        d += `q${(w / 2).toFixed(1)} ${(-2 - r() * 4.5).toFixed(1)} ${w.toFixed(1)} ${(r() * 1.6 - 0.8).toFixed(1)}`;
+        x += w;
+        if (r() < 0.16 && x < end - 6) {
+          x += 3.4;
+          d += `M${x.toFixed(1)} ${y}`;
+        }
+      }
+    }
+    return d;
   }
 
   function buildWorkshop() {
@@ -368,10 +397,8 @@
       card.setAttribute("aria-label", `Open project dossier: ${project.name}`);
       card.innerHTML = `
         <span class="project-pin" aria-hidden="true"></span>
-        <span class="project-status">${project.status === "building" ? "in progress" : "dossier"}</span>
         <strong class="project-name">${project.name}</strong>
-        <span class="project-line">${project.subtitle}</span>
-        <span class="project-stack">${project.stack.join(" · ")}</span>
+        <svg class="scribble" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true"><path d="${scribble(i)}"/></svg>
       `;
       card.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -486,14 +513,16 @@
 
   /* The extra chair. It is somewhere else every time the story moves on. */
   const CHAIR_STEPS = ["lamp", "clock", "mirror", "radio", "drawer", "safe"];
+  // Always in the study, always sized against the desk: about 400 units tall at
+  // the back wall, larger only because it is nearer. Feet sit on the floor.
   const CHAIR_SPOTS = [
     null,
-    { room: 2, left: 47, bottom: 6, height: 19 },
-    { room: 1, left: 66, bottom: 6, height: 24 },
-    { room: 0, left: 60, bottom: 5, height: 30 },
-    { room: 2, left: 64.9, bottom: 1, height: 22 },
-    { room: 3, left: 76, bottom: 4, height: 38 },
-    { room: 3, left: 73, bottom: -3, height: 56, sitter: true },
+    { left: 10.2, bottom: 12.2, height: 35 },
+    { left: 92, bottom: 9.5, height: 37 },
+    { left: 79, bottom: 8, height: 39 },
+    { left: 80.5, bottom: 4.5, height: 43 },
+    { left: 78, bottom: 1, height: 47 },
+    { left: 76, bottom: -3, height: 53, sitter: true },
   ];
   let chairEl = null;
   function placeChair(roomState) {
@@ -508,11 +537,11 @@
     }
     const step = state.solved.chest ? 0 : CHAIR_STEPS.filter((k) => state.solved[k]).length;
     const spot = CHAIR_SPOTS[step];
-    const here = !!spot && roomState.type === "wall" && roomState.wall === spot.room;
+    const here = !!spot && roomState.type === "wall" && roomState.wall === 3 && !!state.solved.lamp;
     // It never moves while it is being watched: only between one look and the next.
     chairEl.classList.toggle("here", here);
     if (!here) return;
-    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261214-5`;
+    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261215-1`;
     if (chairEl.getAttribute("src") !== src) chairEl.src = src;
     chairEl.style.left = `${spot.left}%`;
     chairEl.style.bottom = `${spot.bottom}%`;
@@ -524,13 +553,12 @@
       sfx(spot.sitter ? "dread" : "creak");
       window.setTimeout(
         () =>
-          hint(
+          murmur(
             spot.sitter
               ? "The chair is not empty any more. It is waiting for the tape."
               : step === 1
                 ? "Was there always a chair here?"
-                : "The chair again. Closer to the lens.",
-            5200,
+                : "The chair has moved.",
           ),
         700,
       );
@@ -543,7 +571,7 @@
 
     const dark = document.createElement("img");
     dark.className = "study-dark";
-    dark.src = "images/wall-study-dark.webp?v=20261214-5";
+    dark.src = "images/wall-study-dark.webp?v=20261215-1";
     dark.alt = "";
     dark.draggable = false;
     scene.insertBefore(dark, $("#atmosphere"));
@@ -770,7 +798,7 @@
     eye.id = "fan-eye";
     eye.className = "fan-eye";
     eye.setAttribute("aria-label", "An eye behind the fan");
-    eye.innerHTML = `<span class="fan-eye-iris"><span></span></span><span class="hotspot-label">Something is looking back</span>`;
+    eye.innerHTML = `<span class="fan-eye-iris"><span></span></span>`;
     eye.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (modalOpen || endingOpen) return;
@@ -791,7 +819,7 @@
    * No windows. The camera pushes in on the thing itself, and the thing is
    * worked by hand. Positions are in the art's 1920x1080 space. */
   const ART = "images/";
-  const VER = "?v=20261214-5";
+  const VER = "?v=20261215-1";
   const ITEM_ART = {
     matchbox: "matchbox",
     "brass-key": "key",
@@ -1178,6 +1206,12 @@
           dial.dataset.time = `${clockTime.h}:${String(clockTime.m).padStart(2, "0")}`;
         };
         draw();
+        // The hands are geared together, as on a real clock.
+        const wind = (minutes) => {
+          const t = ((clockTime.h % 12) * 60 + clockTime.m + minutes + 720) % 720;
+          clockTime.h = Math.floor(t / 60) || 12;
+          clockTime.m = t % 60;
+        };
         const changed = () => {
           sfx("tick");
           draw();
@@ -1230,8 +1264,10 @@
                 }
               } else {
                 const mm = (Math.round(turn / 30) * 5) % 60;
-                if (mm !== clockTime.m) {
-                  clockTime.m = mm;
+                // Shortest way round, so passing twelve carries the hour with it.
+                const step = ((mm - clockTime.m + 90) % 60) - 30;
+                if (step) {
+                  wind(step);
                   changed();
                 }
               }
@@ -1252,7 +1288,7 @@
             ev.preventDefault();
             ev.stopPropagation();
             if (which === "h") clockTime.h = ((clockTime.h + d + 11) % 12) + 1;
-            else clockTime.m = (clockTime.m + d * 5 + 60) % 60;
+            else wind(d * 5);
             changed();
             released();
           });
@@ -1425,7 +1461,7 @@
           <p>14 July 1986. Still raining.</p>
           <p>It only moves when the picture cuts. The room went dark for one minute, and when the light came back there was another chair.</p>
           <p>I have not looked at it directly. I have been telling myself:</p>
-          <p>There is no point of being afraid of something. You either can solve it or <span class="letter-blank ${done ? "filled" : ""}">${done ? "can't." : ""}</span></p>
+          <p>There is no point of being afraid of something. You either can solve it or <input class="letter-blank ${done ? "filled" : ""}" value="${done ? "can't." : ""}" ${done ? "readonly" : ""} maxlength="12" size="9" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The missing last word"></p>
         </div>`,
       lines: hasPhoto
         ? ["The last line is still waiting for a word."]
@@ -1444,23 +1480,53 @@
             );
           });
         }
-        let buffer = "";
-        card.addEventListener("keydown", (ev) => {
-          if (ev.key.length !== 1 || !/[a-zA-Z]/.test(ev.key)) return;
-          sfx("tick");
-          buffer = (buffer + ev.key.toLowerCase()).slice(-24);
-          if (!buffer.endsWith("cant")) return;
-          buffer = "";
-          const blank = $(".letter-blank", card);
-          blank.textContent = "can't.";
+        const blank = $(".letter-blank", card);
+        const finish = () => {
+          blank.value = "can't.";
+          blank.readOnly = true;
           blank.classList.add("filled");
-          if (!state.memories.includes("sentence")) {
-            grantMemory("sentence");
-            unlockClue("last-word");
-            sfx("paper");
-            say(["The carriage goes back by itself."]);
-          }
+          if (state.memories.includes("sentence")) return;
+          grantMemory("sentence");
+          unlockClue("last-word");
+          sfx("paper");
+          say(["The carriage goes back by itself."]);
+        };
+        const check = () => {
+          if (!blank.readOnly && /can['\u2018\u2019]?t\.?$/i.test(blank.value.trim())) finish();
+        };
+        blank.addEventListener("input", () => {
+          sfx("tick");
+          check();
         });
+        $(".typed", card).addEventListener("click", () => blank.focus({ preventScroll: true }));
+        if (!done && !window.matchMedia("(pointer: coarse)").matches)
+          blank.focus({ preventScroll: true });
+        // The machine has the keyboard while this page is open, wherever focus is.
+        // Otherwise the browser starts a find-in-page with the first letter.
+        const onKey = (ev) => {
+          if (!card.isConnected) {
+            window.removeEventListener("keydown", onKey, true);
+            return;
+          }
+          if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
+          if (ev.target === blank) {
+            if (ev.key === "Enter")
+              say([blank.readOnly ? "It is finished." : "That is not the word."]);
+            return;
+          }
+          if (ev.key === "Backspace" || (ev.key.length === 1 && ev.key !== " ")) {
+            ev.preventDefault();
+            if (blank.readOnly) return;
+            blank.focus({ preventScroll: true });
+            blank.value =
+              ev.key === "Backspace"
+                ? blank.value.slice(0, -1)
+                : (blank.value + ev.key).slice(0, 12);
+            sfx("tick");
+            check();
+          }
+        };
+        window.addEventListener("keydown", onKey, true);
       },
     });
   }
@@ -2135,6 +2201,8 @@
     modalRoot.classList.remove("open");
     document.body.classList.remove("ui-modal");
     pullBack();
+    // Nobody is watching the room from inside a close-up.
+    if (started && window.Room) placeChair(window.Room.getState());
     const finish = () => {
       modalRoot.hidden = true;
       modalRoot.innerHTML = "";
@@ -2473,6 +2541,10 @@
   }
 
   function onRoomChange(ev) {
+    // A thought belongs to the room it was had in.
+    const here = ev.detail ? `${ev.detail.type}${ev.detail.wall}` : "";
+    if (here !== lastRoomKey && started) say([]);
+    lastRoomKey = here;
     placeChair(ev.detail);
     updateLayers(ev.detail);
     updateLocation(ev.detail);
@@ -2564,6 +2636,20 @@
 
   window.addEventListener("keydown", (ev) => {
     if (!started) return;
+
+    // Letters belong to the room. Left alone, some browsers answer them by
+    // opening a find-in-page bar. Space stays free so it can press buttons.
+    const field = ev.target.closest && ev.target.closest("input, textarea");
+    if (
+      !field &&
+      ev.key.length === 1 &&
+      ev.key !== " " &&
+      !ev.ctrlKey &&
+      !ev.metaKey &&
+      !ev.altKey
+    ) {
+      ev.preventDefault();
+    }
 
     if (endingOpen) {
       if (ev.key === "Escape") closeEnding();

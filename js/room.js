@@ -183,12 +183,12 @@
   };
 
   const WALL_SRCS = [
-    "images/wall-doors.webp?v=20261214-5", // 0: the doors
-    "images/wall-workshop.webp?v=20261214-5", // 1: projects, pinned notes, the crooked frame
-    "images/wall-gallery.webp?v=20261214-5", // 2: the gallery
-    "images/wall-study.webp?v=20261214-5", // 3: clock, mirror, safe, desk
+    "images/wall-doors.webp?v=20261215-1", // 0: the doors
+    "images/wall-workshop.webp?v=20261215-1", // 1: projects, pinned notes, the crooked frame
+    "images/wall-gallery.webp?v=20261215-1", // 2: the gallery
+    "images/wall-study.webp?v=20261215-1", // 3: clock, mirror, safe, desk
   ];
-  const CEIL_SRC = "images/ceiling.webp?v=20261214-5";
+  const CEIL_SRC = "images/ceiling.webp?v=20261215-1";
   const DOOR_WALL = 0;
   const ART_WALL = 2;
   const DOORS = [
@@ -414,6 +414,7 @@
     hideArtToast();
     scene.classList.remove("zoom");
     scene.style.removeProperty("--zoom-scale");
+    doorToastEl.classList.remove("play");
     hideTag();
     notify();
   }
@@ -468,6 +469,16 @@
     const top = H - (item.bottom / 100) * H - boxH;
     return [left + boxW / 2, top + boxH / 2];
   }
+
+  // Zoom offsets are pixels, so measure again whenever the frame changes size.
+  function aimCamera() {
+    if (!focused || !scene.classList.contains("zoom")) return;
+    const [cx, cy] = focused.kind === "door" ? doorCentroid(focused.i) : artCentroid(focused.i);
+    scene.style.transformOrigin = `${cx}px ${cy}px`;
+    scene.style.setProperty("--zx", `${scene.clientWidth / 2 - cx}px`);
+    scene.style.setProperty("--zy", `${scene.clientHeight / 2 - cy}px`);
+  }
+  if (window.ResizeObserver) new ResizeObserver(aimCamera).observe(view);
 
   function focusItem(kind, i) {
     focused = { kind, i };
