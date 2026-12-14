@@ -588,3 +588,51 @@
     animation-duration: 5s;
   }
 }
+
+/* ---------- flat-ink room style: heavy rounded frame, small black arrows ---------- */
+
+.room-view {
+  border-width: clamp(10px, 2.2vw, 30px);
+  border-radius: clamp(26px, 4.5vw, 64px);
+}
+
+.room-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 62%,
+    rgba(20, 14, 8, 0.38) 88%,
+    rgba(10, 7, 4, 0.7) 100%
+  );
+  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.85);
+  border-radius: inherit;
+}
+
+.arrow svg {
+  fill: #14100c;
+  filter: none;
+}
+
+.arrow {
+  opacity: 0.9;
+}
+
+.arrow svg {
+  width: 20px;
+  height: 20px;
+}
+
+.arrow-left {
+  left: clamp(8px, 1.6vw, 22px);
+}
+
+.arrow-right {
+  right: clamp(8px, 1.6vw, 22px);
+}
+
+.arrow-up {
+  top: clamp(8px, 1.6vw, 22px);
+}
+
+.arrow-down {
+  bottom: clamp(8px, 1.6vw, 22px);
+}

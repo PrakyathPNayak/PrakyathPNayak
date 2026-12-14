@@ -2898,3 +2898,57 @@ body.ending-open {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- flat-ink style: slot column, calmer film overlays ---------- */
+
+.film-grain {
+  opacity: 0.02;
+  animation: none;
+}
+
+.film-flicker {
+  display: none;
+}
+
+.inventory-wrap {
+  left: auto;
+  right: clamp(8px, 1.4vw, 20px);
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.inventory {
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: #1c1712;
+  border: 3px solid #0d0a07;
+  border-radius: 8px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.inventory-slot {
+  background: #e8d9a8;
+  color: #231e1a;
+  border: 3px solid #0d0a07;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.inventory-slot:hover,
+.inventory-slot:focus-visible {
+  transform: none;
+  background: #f4e8c0;
+  border-color: #d6a83a;
+  box-shadow: none;
+}
+
+.inventory-name {
+  left: auto;
+  right: calc(100% + 10px);
+  bottom: 50%;
+  transform: translateY(50%);
+}
