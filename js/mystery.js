@@ -609,31 +609,23 @@
     fanVisual.className = "ceiling-fan-visual";
     fanVisual.setAttribute("aria-hidden", "true");
     fanVisual.innerHTML = `
-      <svg viewBox="0 0 220 220">
-        <defs>
-          <linearGradient id="fanBlade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#735032"/>
-            <stop offset="1" stop-color="#312013"/>
-          </linearGradient>
-          <radialGradient id="fanHub" cx=".38" cy=".32" r=".72">
-            <stop offset="0" stop-color="#4d3a27"/>
-            <stop offset=".55" stop-color="#241a12"/>
-            <stop offset="1" stop-color="#0d0906"/>
-          </radialGradient>
-        </defs>
+      <svg viewBox="0 0 220 220" stroke="#15110f" stroke-linejoin="round" stroke-linecap="round">
         <g class="fan-blades">
           <g id="fan-blade">
-            <path d="M108 104 C94 98 82 86 76 68 C70 48 75 26 87 16 C99 7 113 17 115 36 C117 59 114 84 108 104Z" fill="url(#fanBlade)" stroke="#1a110a" stroke-width="2.2"/>
-            <path d="M102 96 C92 82 86 62 91 42" fill="none" stroke="#a27b50" stroke-width="1.2" opacity=".4"/>
+            <path d="M101 92L103 70L117 70L119 92Z" fill="#8f6a2b" stroke-width="3"/>
+            <path d="M97 74Q88 40 93 5Q110 -4 127 5Q132 40 123 74Z" fill="#5d3a26" stroke-width="3.6"/>
+            <path d="M116 2Q130 34 121 72L110 73Q117 36 109 0Z" fill="#0d0b1a" stroke="none" opacity=".36"/>
+            <path d="M101 66Q96 38 99 12M107 64V10" fill="none" stroke="#a9794c" stroke-width="1.6" opacity=".55"/>
+            <circle cx="106" cy="82" r="2" fill="#15110f"/><circle cx="114" cy="82" r="2" fill="#15110f"/>
           </g>
-          <use href="#fan-blade" transform="rotate(120 110 110)"/>
-          <use href="#fan-blade" transform="rotate(240 110 110)"/>
+          <use href="#fan-blade" transform="rotate(90 110 110)"/>
+          <use href="#fan-blade" transform="rotate(180 110 110)"/>
+          <use href="#fan-blade" transform="rotate(270 110 110)"/>
         </g>
-        <circle cx="110" cy="110" r="40" fill="url(#fanHub)" stroke="#0b0806" stroke-width="3"/>
-        <circle cx="110" cy="110" r="32" fill="none" stroke="#8a6d48" stroke-width="1.4" opacity=".4"/>
-        <circle cx="110" cy="110" r="7" fill="#0a0705" stroke="#6e5738" stroke-width="1.2"/>
-        <path d="M110 154v18" stroke="#1a130d" stroke-width="3"/>
-        <circle cx="110" cy="176" r="5" fill="#8a6d48"/>
+        <circle cx="110" cy="110" r="31" fill="#7d5c28" stroke-width="4"/>
+        <path d="M128 86A31 31 0 0 1 92 135A38 38 0 0 0 128 86Z" fill="#0d0b1a" stroke="none" opacity=".35"/>
+        <circle cx="110" cy="110" r="20" fill="#2d2420" stroke-width="3"/>
+        <circle cx="110" cy="110" r="6" fill="#b98a35" stroke-width="2.4"/>
       </svg>
     `;
     layer.appendChild(fanVisual);

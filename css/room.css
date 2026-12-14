@@ -22,8 +22,8 @@
   border: 12px solid #000;
   /* Door geometry, single source of truth: js/room.js reads these same
      variables to place the zoom centroid. Plain numbers in % / px. */
-  --door-h: 56;
-  --door-base: 10;
+  --door-h: 66;
+  --door-base: 17.6;
   --door-lift: 0;
   --door-yt: 21.979;
   --door-in: 49.792;
@@ -587,66 +587,4 @@
   .room-toast.play {
     animation-duration: 5s;
   }
-}
-
-/* ---------- flat-ink room style: heavy rounded frame, small black arrows ---------- */
-
-.room-vignette {
-  background: radial-gradient(
-    ellipse at center,
-    transparent 62%,
-    rgba(20, 14, 8, 0.38) 88%,
-    rgba(10, 7, 4, 0.7) 100%
-  );
-  box-shadow:
-    inset 0 0 0 clamp(6px, 1.2vw, 16px) #000,
-    inset 0 0 40px 14px rgba(0, 0, 0, 0.35);
-  border-radius: inherit;
-}
-
-.arrow svg {
-  fill: #14100c;
-  filter: none;
-}
-
-.arrow {
-  opacity: 0.9;
-}
-
-.arrow svg {
-  width: 20px;
-  height: 20px;
-}
-
-.arrow-left {
-  left: clamp(8px, 1.6vw, 22px);
-}
-
-.arrow-right {
-  right: clamp(8px, 1.6vw, 22px);
-}
-
-.arrow-up {
-  top: clamp(8px, 1.6vw, 22px);
-}
-
-.arrow-down {
-  bottom: clamp(8px, 1.6vw, 22px);
-}
-
-/* flat ink: no soft drop shadows on doors, hard ink outline on gallery frames */
-.door img,
-.door:hover img {
-  filter: none;
-}
-
-.door:hover img {
-  filter: brightness(1.08);
-}
-
-.frame-housing {
-  background: #7a4a2e;
-  border: 5px solid #231e1a;
-  border-radius: 4px;
-  box-shadow: none;
 }

@@ -31,18 +31,10 @@ body {
     env(safe-area-inset-left, 0);
 }
 
-.room-view {
-  width: min(97vw, calc((100vh - 28px) * 1.7778), calc((100dvh - 28px) * 1.7778));
-  max-height: calc(100vh - env(safe-area-inset-top, 0) - env(safe-area-inset-bottom, 0) - 8px);
-  max-height: calc(100dvh - env(safe-area-inset-top, 0) - env(safe-area-inset-bottom, 0) - 8px);
-}
-
 /* ---------- landscape phones: short viewport, keep chrome reachable ---------- */
 
 @media (orientation: landscape) and (max-height: 500px) {
   .room-view {
-    width: min(98vw, calc((100dvh - 12px) * 1.7778));
-    border-width: 6px;
     border-radius: 20px;
   }
 

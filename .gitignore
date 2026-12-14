@@ -15,3 +15,4 @@ npm-debug.log*
 # local reference material / personal documents; never serve or commit
 .gameImages/
 images/ApplicationForm-1.pdf
+__pycache__/
