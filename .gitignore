@@ -11,3 +11,7 @@ npm-debug.log*
 .idea/
 .env
 .env.local
+
+# local reference material / personal documents; never serve or commit
+.gameImages/
+images/ApplicationForm-1.pdf
