@@ -23,8 +23,8 @@
   /* Door geometry, single source of truth: js/room.js reads these same
      variables to place the zoom centroid. Plain numbers in % / px. */
   --door-h: 56;
-  --door-base: 2;
-  --door-lift: 90;
+  --door-base: 10;
+  --door-lift: 0;
   --door-yt: 21.979;
   --door-in: 49.792;
   --door-gh: 77.604;
@@ -591,11 +591,6 @@
 
 /* ---------- flat-ink room style: heavy rounded frame, small black arrows ---------- */
 
-.room-view {
-  border-width: clamp(10px, 2.2vw, 30px);
-  border-radius: clamp(26px, 4.5vw, 64px);
-}
-
 .room-vignette {
   background: radial-gradient(
     ellipse at center,
@@ -603,7 +598,9 @@
     rgba(20, 14, 8, 0.38) 88%,
     rgba(10, 7, 4, 0.7) 100%
   );
-  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 0 0 clamp(6px, 1.2vw, 16px) #000,
+    inset 0 0 40px 14px rgba(0, 0, 0, 0.35);
   border-radius: inherit;
 }
 

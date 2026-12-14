@@ -35,9 +35,9 @@
 <path d="M319 289m-38 0a38 38 0 0 1 56 -33a30 30 0 0 0 -2 66a38 38 0 0 1 -54 -33z" fill="#f1e6b0" stroke="none"/>
 <path d="M319 194V408M220 301H418" fill="none" stroke="#231e1a" stroke-width="7" />
 <rect x="184" y="420" width="270" height="26" rx="4" fill="#c9a36d" stroke="#231e1a" stroke-width="6" />
-<ellipse cx="764" cy="262" rx="165" ry="176" fill="#b8892f" stroke="#231e1a" stroke-width="7"/>
-<ellipse cx="764" cy="262" rx="138" ry="150" fill="#cfe0dc" stroke="#231e1a" stroke-width="6"/>
-<path d="M668 190L730 160M690 330L770 220" fill="none" stroke="#231e1a" stroke-width="4" opacity=".6"/>
+<ellipse cx="843" cy="262" rx="165" ry="176" fill="#b8892f" stroke="#231e1a" stroke-width="7"/>
+<ellipse cx="843" cy="262" rx="138" ry="150" fill="#cfe0dc" stroke="#231e1a" stroke-width="6"/>
+<path d="M747 190L809 160M769 330L849 220" fill="none" stroke="#231e1a" stroke-width="4" opacity=".6"/>
 <circle cx="1186" cy="253" r="100" fill="#b8892f" stroke="#231e1a" stroke-width="7"/>
 <circle cx="1186" cy="253" r="82" fill="#f1e6c8" stroke="#231e1a" stroke-width="6"/>
 <path d="M1186.0 187.0L1186.0 177.0" fill="none" stroke="#231e1a" stroke-width="5" />

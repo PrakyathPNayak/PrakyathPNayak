@@ -2912,10 +2912,10 @@ body.ending-open {
 
 .inventory-wrap {
   left: auto;
-  right: clamp(8px, 1.4vw, 20px);
-  bottom: auto;
-  top: 50%;
-  transform: translateY(-50%);
+  right: clamp(14px, 2.4vw, 34px);
+  bottom: clamp(14px, 2.4vw, 34px);
+  top: auto;
+  transform: none;
 }
 
 .inventory {
@@ -2936,6 +2936,8 @@ body.ending-open {
   border: 3px solid #0d0a07;
   border-radius: 4px;
   box-shadow: none;
+  width: clamp(34px, 3.4vw, 46px);
+  height: clamp(34px, 3.4vw, 46px);
 }
 
 .inventory-slot:hover,

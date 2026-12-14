@@ -55,6 +55,8 @@
 <rect x="1622" y="840" width="230" height="135" rx="4" fill="#b08a5c" stroke="#231e1a" stroke-width="6" />
 <path d="M1622 840L1852 975M1852 840L1622 975" fill="none" stroke="#231e1a" stroke-width="5" />
 <rect x="1622" y="840" width="230" height="135" rx="4" fill="none" stroke="#231e1a" stroke-width="6" />
+<path d="M338 866l26-26M354 878l26-26" fill="none" stroke="#231e1a" stroke-width="5" stroke="#d6a83a"/>
+<circle cx="334" cy="870" r="7" fill="none" stroke="#231e1a" stroke-width="4"/>
 <rect x="300" y="770" width="780" height="28" rx="4" fill="#9a6a45" stroke="#231e1a" stroke-width="6" />
 <rect x="330" y="798" width="22" height="130" rx="3" fill="#7a4a2e" stroke="#231e1a" stroke-width="6" />
 <rect x="1030" y="798" width="22" height="130" rx="3" fill="#7a4a2e" stroke="#231e1a" stroke-width="6" />

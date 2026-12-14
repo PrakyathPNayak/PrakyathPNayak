@@ -22,11 +22,11 @@
 <path d="M1300 926V976M1430 976V1030M1300 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
 <path d="M1560 926V976M1690 976V1030M1560 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
 <path d="M1820 926V976M1950 976V1030M1820 1030V1080" fill="none" stroke="#231e1a" stroke-width="5" />
-<path d="M120 150Q150 200 180 150Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
-<rect x="142" y="112" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
-<path d="M930 150Q960 200 990 150Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
-<rect x="952" y="112" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
-<path d="M1740 150Q1770 200 1800 150Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
-<rect x="1762" y="112" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
-<path d="M1757 70v46M1737 84l20 14 20-14M1737 110l20-14 20 14" stroke="#231e1a" stroke-width="4" fill="none" opacity=".3"/>
+<path d="M120 60Q150 110 180 60Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
+<rect x="142" y="22" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
+<path d="M930 60Q960 110 990 60Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
+<rect x="952" y="22" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
+<path d="M1670 60Q1700 110 1730 60Z" fill="#f1e6c8" stroke="#231e1a" stroke-width="5" />
+<rect x="1692" y="22" width="16" height="40" rx="3" fill="#d6a83a" stroke="#231e1a" stroke-width="5" />
+<path d="M1805 98v46M1785 112l20 14 20-14M1785 138l20-14 20 14" stroke="#231e1a" stroke-width="4" fill="none" opacity=".3"/>
 </svg>
