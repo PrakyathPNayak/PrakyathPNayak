@@ -54,6 +54,7 @@
   let modalOpen = false;
   let lastFocus = null;
   let hintTimer = 0;
+  let modalTimer = 0;
   let memoryTimer = 0;
   let memoryQueue = [];
   let memoryShowing = false;
@@ -161,12 +162,47 @@
     }
   }
 
-  function hint(text, ms = 4200) {
-    if (!hintToast) return;
-    hintToast.textContent = text;
-    hintToast.classList.add("show");
+  /* ----------------------------------------------------------- monologue
+   * Everything the visitor thinks or overhears is spoken in one place: a rough
+   * black box with white text. Click it (or press Space) for the next line. */
+  let sayQueue = [];
+
+  function roughBox() {
+    // A slightly different hand-cut outline every time.
+    const j = (n) => (Math.random() * n).toFixed(1);
+    const pts = [];
+    for (let x = 0; x <= 100; x += 12.5) pts.push(`${x === 0 ? j(1.4) : x}% ${j(9)}%`);
+    pts.push(`${100 - j(1.3)}% ${35 + Math.random() * 30}%`);
+    for (let x = 100; x >= 0; x -= 12.5) pts.push(`${x === 0 ? j(1.4) : x}% ${100 - j(9)}%`);
+    pts.push(`${j(1.2)}% ${35 + Math.random() * 30}%`);
+    return `polygon(${pts.join(",")})`;
+  }
+
+  function nextLine() {
     window.clearTimeout(hintTimer);
-    hintTimer = window.setTimeout(() => hintToast.classList.remove("show"), ms);
+    if (!hintToast) return;
+    const line = sayQueue.shift();
+    if (!line) {
+      hintToast.classList.remove("show");
+      return;
+    }
+    const text = typeof line === "string" ? line : line.text;
+    hintToast.classList.remove("show");
+    void hintToast.offsetWidth;
+    hintToast.textContent = text;
+    hintToast.style.clipPath = roughBox();
+    hintToast.classList.toggle("more", sayQueue.length > 0);
+    hintToast.classList.add("show");
+    hintTimer = window.setTimeout(nextLine, Math.max(3000, 1500 + text.length * 62));
+  }
+
+  function say(lines) {
+    sayQueue = [].concat(lines).filter(Boolean);
+    nextLine();
+  }
+
+  function hint(text) {
+    say([text]);
   }
 
   function showMemoryToast(title) {
@@ -214,7 +250,7 @@
       slot.setAttribute("role", "listitem");
       slot.setAttribute("aria-label", `Inspect ${item.name}`);
       slot.title = item.name;
-      slot.innerHTML = `<span class="inventory-icon">${item.icon || ""}</span><span class="inventory-name">${item.name}</span>`;
+      slot.innerHTML = `<span class="inventory-icon"><img src="${itemSrc(id)}" alt="" draggable="false"></span><span class="inventory-name">${item.name}</span>`;
       slot.addEventListener("click", () => {
         sfx("click");
         openItem(id);
@@ -476,7 +512,7 @@
     // It never moves while it is being watched: only between one look and the next.
     chairEl.classList.toggle("here", here);
     if (!here) return;
-    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261214-3`;
+    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261214-5`;
     if (chairEl.getAttribute("src") !== src) chairEl.src = src;
     chairEl.style.left = `${spot.left}%`;
     chairEl.style.bottom = `${spot.bottom}%`;
@@ -507,7 +543,7 @@
 
     const dark = document.createElement("img");
     dark.className = "study-dark";
-    dark.src = "images/wall-study-dark.webp?v=20261214-3";
+    dark.src = "images/wall-study-dark.webp?v=20261214-5";
     dark.alt = "";
     dark.draggable = false;
     scene.insertBefore(dark, $("#atmosphere"));
@@ -751,299 +787,474 @@
 
   /* --------------------------------------------------------------- actions */
 
-  function takeKey() {
-    if (hasItem("brass-key") || state.solved.frame) {
-      hint("The frame hides nothing else. The wallpaper is just wallpaper.");
+  /* ----------------------------------------------------------- close-ups
+   * No windows. The camera pushes in on the thing itself, and the thing is
+   * worked by hand. Positions are in the art's 1920x1080 space. */
+  const ART = "images/";
+  const VER = "?v=20261214-5";
+  const ITEM_ART = {
+    matchbox: "matchbox",
+    "brass-key": "key",
+    "old-photo": "photo",
+    "rune-stone": "fuse",
+    "shard-one": "reel1",
+    "shard-two": "reel2",
+    cube: "tape",
+  };
+  const itemSrc = (id) => `${ART}it-${ITEM_ART[id]}.webp${VER}`;
+  const box = (x, y, w, h) =>
+    `left:${(x / 19.2).toFixed(2)}%;top:${(y / 10.8).toFixed(2)}%;width:${(w / 19.2).toFixed(2)}%;height:${(h / 10.8).toFixed(2)}%`;
+  const sprite = (name, x, y, w, h, cls = "", label = "") =>
+    label
+      ? `<button type="button" class="sprite ${cls}" style="${box(x, y, w, h)}" aria-label="${label}"><img src="${ART}it-${name}.webp${VER}" alt="" draggable="false"></button>`
+      : `<img class="sprite ${cls}" style="${box(x, y, w, h)}" src="${ART}it-${name}.webp${VER}" alt="" draggable="false">`;
+
+  function closeup({ scene: name, from, label, stage = "", lines = [], onMount, className = "" }) {
+    openModal({
+      label,
+      from,
+      className: `closeup closeup-${name} ${className}`,
+      html: `<div class="stage" style="background-image:url(${ART}close-${name}.webp${VER})">${stage}</div>`,
+      onMount,
+    });
+    if (lines.length) window.setTimeout(() => modalOpen && say(lines), reduced ? 0 : 620);
+  }
+
+  // Send a picture of an object from one place to another.
+  function fly(src, a, b, done) {
+    const end = done || (() => {});
+    if (reduced || !a || !b || !a.width || !b.width) {
+      end();
       return;
     }
-    state.solved.frame = true;
-    saveState();
-    addItem("brass-key");
-    grantMemory("brass-key");
-    unlockClue("frame");
-    sfx("key");
-    const frame = $("#hs-frame");
-    if (frame) frame.classList.add("found");
-    hint(
-      "Behind the crooked frame: a brass key, folded into a note. The handwriting hurries. (Journal)",
+    const el = document.createElement("img");
+    el.src = src;
+    el.className = "flying";
+    el.alt = "";
+    Object.assign(el.style, {
+      left: `${a.left}px`,
+      top: `${a.top}px`,
+      width: `${a.width}px`,
+      height: `${a.height}px`,
+    });
+    document.body.appendChild(el);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const k = Math.max(0.12, Math.min(b.width / a.width, b.height / a.height));
+    const anim = el.animate(
+      [
+        { transform: "none" },
+        { transform: "translateY(-24px) scale(1.14) rotate(-4deg)", offset: 0.28 },
+        { transform: `translate(${dx}px,${dy}px) scale(${k}) rotate(5deg)` },
+      ],
+      { duration: 820, easing: "cubic-bezier(.5,0,.3,1)" },
     );
+    anim.onfinish = () => {
+      el.remove();
+      end();
+    };
   }
 
-  function openProject(id) {
-    const project = C.projects.find((p) => p.id === id);
-    if (!project) return;
-    if (!state.viewedProjects.includes(id)) {
-      state.viewedProjects.push(id);
-      saveState();
-      if (state.viewedProjects.length >= C.projects.length && !state.memories.includes("builder")) {
-        grantMemory("builder");
-        unlockClue("projects");
-        setTimeout(() => hint("Six dossiers. The corkboard looks lighter now."), 700);
-      }
-    }
-    const index = C.projects.indexOf(project) + 1;
-    openModal({
-      label: `${project.name} dossier`,
-      className: "dossier-modal",
-      html: `
-        <p class="modal-kicker">Dossier · ${String(index).padStart(2, "0")} · ${
-          project.status === "building" ? "still being written" : "archived and alive"
-        }</p>
-        <h2 class="modal-title">${project.name}</h2>
-        <p class="modal-subtitle">${project.subtitle}</p>
-        <p class="modal-text">${project.description}</p>
-        <ul class="modal-list">${project.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
-        <div class="tag-row">${project.stack.map((s) => `<span class="tag">${s}</span>`).join("")}</div>
-        <blockquote class="modal-whisper">“${project.whisper}”</blockquote>
-        <div class="modal-actions">
-          <a class="btn" href="${C.profile.links[0].url}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          <button class="btn ghost" type="button" data-close>Back to the wall</button>
-        </div>
-      `,
+  function pocketRect() {
+    const last = inventoryEl && inventoryEl.lastElementChild;
+    const r = last ? last.getBoundingClientRect() : null;
+    const v = roomView.getBoundingClientRect();
+    return r && r.width
+      ? { left: r.left, top: r.top + r.height, width: r.width, height: r.height }
+      : { left: v.right + 8, top: v.top + v.height / 2, width: 50, height: 50 };
+  }
+
+  function pickUp(el, id, after) {
+    if (!el || el.dataset.taken) return;
+    el.dataset.taken = "1";
+    const from = el.getBoundingClientRect();
+    el.style.visibility = "hidden";
+    const card = el.closest(".modal-card");
+    if (card) card.focus({ preventScroll: true });
+    sfx("key");
+    addItem(id); // saved at once, so leaving early can never lose the object
+    const slot = inventoryEl.lastElementChild;
+    if (slot) slot.style.opacity = "0";
+    fly(itemSrc(id), from, slot ? slot.getBoundingClientRect() : pocketRect(), () => {
+      const now = inventoryEl.lastElementChild;
+      if (now) now.style.opacity = "";
     });
+    refreshHotspotStates();
+    if (after) after();
   }
 
-  function openRadio() {
-    if (!state.solved.radio && !hasItem("rune-stone")) {
-      sfx("whisper");
-      openModal({
-        label: "The radio",
-        className: "radio-modal",
-        html: `
-          <p class="modal-kicker">The dial glows · the speaker does not</p>
-          <h2 class="modal-title">A Radio Holding Its Breath</h2>
-          <p class="modal-text">It hums. The needle sits between two stations and shivers when you lean in, the way a throat does before a word.</p>
-          <p class="modal-text">At the back, a small glass holder hangs open. Someone has taken out the fuse.</p>
-          <div class="modal-actions"><button class="btn ghost" type="button" data-close>Leave it humming</button></div>
-        `,
-      });
-      return;
-    }
-    if (!state.solved.radio) {
-      removeItem("rune-stone");
-      state.solved.radio = true;
-      saveState();
-      unlockClue("radio");
-      grantMemory("radio");
-      sfx("glitch");
-      setTimeout(() => sfx("whisper"), 250);
-    } else {
-      sfx("whisper");
-    }
-    openModal({
-      label: "Radio broadcast",
-      className: "radio-modal",
-      html: `
-        <p class="modal-kicker">The fuse clicks home · the night operator is on the air</p>
-        <h2 class="modal-title">Station Identification</h2>
-        <div class="radio-visual" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <p class="modal-text transcript">“…if you can hear this, count the house. It counts too, so be quicker.”</p>
-        <p class="modal-text transcript">“First the lanterns, so it can see. Then the jars. Then every picture on the red wall. The doors last. Always the doors last.”</p>
-        <p class="modal-text transcript">Behind the voice, quite close to the microphone, a chair creaks.</p>
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Turn it down</button></div>
-      `,
-    });
+  // Use something from the pockets on a place in the picture.
+  function useItem(id, target, done) {
+    const i = state.items.indexOf(id);
+    const slot = i >= 0 ? inventoryEl.children[i] : null;
+    const a = slot ? slot.getBoundingClientRect() : pocketRect();
+    removeItem(id);
+    fly(itemSrc(id), a, target.getBoundingClientRect(), done);
   }
 
-  function openPoster() {
-    unlockClue("safe");
-    const ic = (d, n) =>
-      `<li><svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg><span class="count-box" aria-label="${n}, number missing"></span></li>`;
-    openModal({
-      label: "The gate poster",
-      className: "poster-modal",
-      html: `
-        <p class="modal-kicker">Pinned to the workshop wall</p>
-        <h2 class="modal-title">How Many?</h2>
-        <ul class="count-row">
-          ${ic('<path d="M13 44V8q11-7 22 0v36zM30 27h1"/>', "Doors")}
-          ${ic('<path d="M7 9h34v30H7zM13 15h22v18H13zM24 3l-9 6M24 3l9 6"/>', "Pictures")}
-          ${ic('<path d="M14 10h20v5H14zM12 18q0-3 4-3h16q4 0 4 3v22q0 4-4 4H16q-4 0-4-4zM18 26h12v9H18z"/>', "Jars")}
-          ${ic('<path d="M24 3v6M14 16l10-7 10 7zM16 16h16v21H16zM13 37h22v5H13zM22 32q-3-5 2-10 5 5 2 10z"/>', "Lanterns")}
-        </ul>
-        <p class="modal-text">Four things from this house, printed in four worn plates, with an empty box under each. The gate behind them is drawn slightly open.</p>
-        <p class="modal-text">In pencil, at the bottom: <em>“right numbers, wrong order. ask the radio.”</em></p>
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Step back</button></div>
-      `,
-    });
-  }
-
-  function openShelf() {
-    let first = false;
-    if (!hasItem("matchbox") && !state.solved.shelf) {
-      state.solved.shelf = true;
-      saveState();
-      addItem("matchbox");
-      first = true;
-    }
-    openModal({
-      label: "The shelf of specimens",
-      className: "shelf-modal",
-      html: `
-        <p class="modal-kicker">Specimens · languages · dead things</p>
-        <h2 class="modal-title">Things in Jars</h2>
-        <p class="modal-text">A row of dusty jars. Each label is a language: <strong>Rust</strong>, <strong>C++</strong>, <strong>Go</strong>, <strong>Python</strong>, <strong>TypeScript</strong>. The fourth jar holds a moth. Its wings have eyes, and the eyes are open.</p>
-        <p class="modal-text">${first ? "Behind them, pushed right to the back: a box of matches. One left." : "There is a clean square in the dust where the matches were."}</p>
-        ${first ? '<p class="modal-hint">Matchbox added to your pockets.</p>' : ""}
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Leave the jars</button></div>
-      `,
-    });
-  }
-
-  function openCrate() {
-    openModal({
-      label: "A nailed crate",
-      className: "crate-modal",
-      html: `
-        <p class="modal-kicker">Stencil on the side</p>
-        <h2 class="modal-title">TO THE NEXT ROOM</h2>
-        <p class="modal-text">The crate is nailed shut, but its top is a little loose. Stencilled letters point toward the wall behind you.</p>
-        <p class="modal-text">You can hear a piano through the wood. It stops when you put your ear to it.</p>
-        <div class="modal-actions">
-          <button class="btn" type="button" id="crate-gallery">Turn to the gallery</button>
-          <button class="btn ghost" type="button" data-close>Not yet</button>
-        </div>
-      `,
+  function takeKey() {
+    const open = !!state.solved.frame;
+    closeup({
+      scene: "frame",
+      from: "hs-frame",
+      label: "Behind the crooked picture",
+      stage: `
+        ${open ? "" : sprite("key", 895, 396, 130, 222, "pickable", "Brass key")}
+        <button type="button" class="sprite note-spot" style="${box(1010, 560, 200, 250)}" aria-label="Pinned note"></button>
+        ${sprite("picture", 650, 112, 620, 800, `swing ${open ? "open" : ""}`, "Crooked picture")}`,
+      lines: open ? ["Just the nail, and the note."] : ["It will not hang straight. I have tried."],
       onMount(card) {
-        const btn = $("#crate-gallery", card);
-        if (btn) {
-          btn.addEventListener("click", () => {
-            closeModal();
-            if (window.Room) window.Room.goToWall(2);
+        const picture = $(".swing", card);
+        const read = () => {
+          sfx("paper");
+          unlockClue("frame");
+          say([
+            "“First half in the desk. Second half in the wall.”",
+            "“If it cannot find the tape, it cannot sit down.”",
+            "“Keep the lamp lit. V., night operator.”",
+          ]);
+        };
+        picture.addEventListener("click", () => {
+          const opened = picture.classList.toggle("open");
+          sfx("creak");
+          if (opened && !state.solved.frame)
+            say(["Someone has been using this wall to keep secrets."]);
+        });
+        $(".note-spot", card).addEventListener("click", read);
+        const key = $(".pickable", card);
+        if (key) {
+          key.addEventListener("click", () => {
+            state.solved.frame = true;
+            saveState();
+            grantMemory("brass-key");
+            unlockClue("frame");
+            pickUp(key, "brass-key", () => say(["A brass key. It is cut like a moth."]));
           });
         }
       },
     });
   }
 
-  function openDrawer() {
-    if (state.solved.drawer) {
-      openModal({
-        label: "The empty drawer",
-        className: "note-modal",
-        html: `
-          <p class="modal-kicker">Cedar and dust</p>
-          <h2 class="modal-title">An Empty Drawer</h2>
-          <p class="modal-text">The drawer is empty except for a smell of lamp oil and a half-moon printed in the dust. Something was kept here for a long time.</p>
-          <div class="modal-actions"><button class="btn ghost" type="button" data-close>Close the drawer</button></div>
-        `,
-      });
-      return;
-    }
-    if (!hasItem("brass-key")) {
-      sfx("error");
-      hint("It is locked. A small brass keyhole, worn at the edges.");
-      return;
-    }
-    removeItem("brass-key");
-    state.solved.drawer = true;
-    saveState();
-    addItem("shard-one");
-    grantMemory("drawer");
-    sfx("lock");
-    openModal({
-      label: "The opened drawer",
-      className: "note-modal",
-      html: `
-        <p class="modal-kicker">The key turns · the drawer opens</p>
-        <h2 class="modal-title">Half a Reel</h2>
-        <p class="modal-text">Inside, wrapped in a handkerchief: half a tape reel. It has been snapped down the middle, on purpose, by somebody in a hurry.</p>
-        <div class="shard-art" aria-hidden="true">${ICONS.reel}</div>
-        <p class="modal-text">The handkerchief is embroidered with a moth. It smells of lamp oil.</p>
-        <p class="modal-hint">Reel, first half, added to your pockets.</p>
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Close the drawer</button></div>
-      `,
+  function openProject(id) {
+    const project = C.projects.find((p) => p.id === id);
+    if (!project) return;
+    const index = C.projects.indexOf(project);
+    closeup({
+      scene: "paper",
+      from: $(`.project-${index + 1}`),
+      label: `${project.name} dossier`,
+      stage: `
+        <article class="sheet dossier" tabindex="0">
+          <p class="sheet-kicker">File ${String(index + 1).padStart(2, "0")} · ${project.status === "building" ? "still being written" : "complete"}</p>
+          <h2>${project.name}</h2>
+          <p class="sheet-sub">${project.subtitle}</p>
+          <p>${project.description}</p>
+          <ul>${project.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
+          <p class="sheet-stack">${project.stack.join(" · ")}</p>
+          <a class="sheet-link" href="${C.profile.links[0].url}" target="_blank" rel="noopener noreferrer">See it on GitHub ↗</a>
+        </article>`,
+      lines: [project.whisper],
     });
-    refreshHotspotStates();
+    if (!state.viewedProjects.includes(id)) {
+      state.viewedProjects.push(id);
+      saveState();
+      if (state.viewedProjects.length >= C.projects.length && !state.memories.includes("builder")) {
+        grantMemory("builder");
+        unlockClue("projects");
+      }
+    }
+  }
+
+  function openRadio() {
+    const broadcast = [
+      "“…if you can hear this, count the house. It counts too, so be quicker.”",
+      "“First the lanterns, so it can see.”",
+      "“Then the jars.”",
+      "“Then every picture on the red wall.”",
+      "“The doors last. Always the doors last.”",
+      "Behind the voice, very close to the microphone, a chair creaks.",
+    ];
+    const live = !!state.solved.radio;
+    closeup({
+      scene: "radio",
+      from: "hs-radio",
+      label: "The radio",
+      className: live ? "on" : "",
+      stage: `
+        <span class="radio-light" style="${box(1000, 310, 460, 170)}"></span>
+        <span class="radio-needle" style="${box(1040, 318, 7, 154)}"></span>
+        <img class="sprite fuse-in" style="${box(1120, 730, 220, 80)}" src="${itemSrc("rune-stone")}" alt="">
+        <button type="button" class="sprite fuse-slot" style="${box(1090, 712, 280, 116)}" aria-label="Fuse holder"></button>
+        <button type="button" class="sprite dial" style="${box(1002, 542, 136, 136)}" aria-label="Tuning dial"></button>
+        <button type="button" class="sprite dial" style="${box(1322, 542, 136, 136)}" aria-label="Volume dial"></button>`,
+      lines: live
+        ? broadcast
+        : ["It hums, the way a throat does before a word.", "The fuse holder is empty."],
+      onMount(card) {
+        $$(".dial", card).forEach((d) =>
+          d.addEventListener("click", () => {
+            sfx("tick");
+            if (state.solved.radio) {
+              sfx("whisper");
+              say(broadcast);
+            } else say(["Nothing. It has no fuse."]);
+          }),
+        );
+        $(".fuse-slot", card).addEventListener("click", (ev) => {
+          if (state.solved.radio) return;
+          if (!hasItem("rune-stone")) {
+            sfx("error");
+            say(["Two brass clips with nothing between them. Glass, about as long as my finger."]);
+            return;
+          }
+          state.solved.radio = true;
+          saveState();
+          useItem("rune-stone", ev.currentTarget, () => {
+            if (!card.isConnected) return;
+            card.classList.add("on");
+            sfx("lock");
+            window.setTimeout(() => sfx("glitch"), 350);
+            window.setTimeout(() => card.isConnected && say(broadcast), 1500);
+          });
+          grantMemory("radio");
+          unlockClue("radio");
+        });
+      },
+    });
+  }
+
+  function openPoster() {
+    unlockClue("safe");
+    closeup({
+      scene: "poster",
+      from: "hs-poster",
+      label:
+        "The poster. Doors, pictures, jars, lanterns, each above an empty box. In pencil: right numbers, wrong order, ask the radio.",
+      lines: [
+        "Four things from this house, and a box under each.",
+        "I have seen all of them tonight.",
+      ],
+    });
+  }
+
+  function openShelf() {
+    const had = !!state.solved.shelf;
+    const moved = new Set();
+    const jars = ["Rust", "C++", "Go", "a moth"];
+    const notes = [
+      "“Rust.” It looks like wire. It behaves like wire.",
+      "“C++.” Ball bearings. A lot of them are loose.",
+      "“Go.” Still growing. Nobody has watered it since 1986.",
+      "No name. A moth with its eyes open.",
+    ];
+    closeup({
+      scene: "shelf",
+      from: "hs-shelf",
+      label: "Jars on a shelf",
+      stage: `
+        ${had ? "" : sprite("matchbox", 985, 596, 250, 184, "pickable", "Matchbox")}
+        ${[230, 570, 935, 1300].map((x, i) => sprite(`jar${i}`, x, 336, 296, 444, "jar", `Jar: ${jars[i]}`)).join("")}`,
+      lines: ["Specimens. Somebody labelled the jars and not the shelf."],
+      onMount(card) {
+        $$(".jar", card).forEach((jar, i) =>
+          jar.addEventListener("click", () => {
+            sfx("creak");
+            const out = !moved.has(i);
+            if (out) moved.add(i);
+            else moved.delete(i);
+            jar.classList.toggle("slid", out);
+            say([
+              i === 2 && out && !state.solved.shelf
+                ? "There is something behind this one."
+                : notes[i],
+            ]);
+          }),
+        );
+        const boxEl = $(".pickable", card);
+        if (boxEl) {
+          boxEl.addEventListener("click", () => {
+            state.solved.shelf = true;
+            saveState();
+            pickUp(boxEl, "matchbox", () => say(["One dry match. Somebody saved it."]));
+          });
+        }
+      },
+    });
+  }
+
+  function openCrate() {
+    const el = $("#hs-crate");
+    sfx("knock");
+    if (el && !reduced) {
+      el.animate(
+        [
+          { transform: "none" },
+          { transform: "translateX(-3px)" },
+          { transform: "translateX(3px)" },
+          { transform: "none" },
+        ],
+        { duration: 260 },
+      );
+    }
+    say([
+      "Nailed shut. Someone is playing the piano inside it.",
+      "It stops when I put my ear to the wood.",
+    ]);
+  }
+
+  function openDrawer() {
+    const open = !!state.solved.drawer;
+    closeup({
+      scene: "drawer",
+      from: "hs-drawer",
+      label: "The desk drawer",
+      stage: `
+        ${open && !state.solved.reelOne && !hasItem("shard-one") && !state.solved.chest ? sprite("reel1", 790, 428, 300, 300, "pickable", "Half a tape reel") : ""}
+        ${open ? "" : sprite("reel1", 790, 428, 300, 300, "pickable", "Half a tape reel")}
+        ${sprite("drawerfront", 460, 290, 1000, 490, `drawer-front ${open ? "open" : ""}`, "Locked drawer")}`,
+      lines: open ? ["It smells of lamp oil."] : ["Locked."],
+      onMount(card) {
+        const front = $(".drawer-front", card);
+        front.addEventListener("click", () => {
+          if (state.solved.drawer) return;
+          if (!hasItem("brass-key")) {
+            sfx("error");
+            front.animate(
+              [{ transform: "none" }, { transform: "translateY(5px)" }, { transform: "none" }],
+              { duration: 160, iterations: 2 },
+            );
+            say(["Locked. A small brass keyhole, worn at the edges."]);
+            return;
+          }
+          state.solved.drawer = true;
+          saveState();
+          grantMemory("drawer");
+          useItem("brass-key", front, () => {
+            sfx("lock");
+            window.setTimeout(() => {
+              sfx("creak");
+              front.classList.add("open");
+              if (card.isConnected)
+                say(["Half a tape reel. Broken on purpose, by somebody in a hurry."]);
+            }, 420);
+          });
+          refreshHotspotStates();
+        });
+        const reel = $(".pickable", card);
+        if (reel) {
+          reel.addEventListener("click", () => {
+            state.solved.reelOne = true;
+            saveState();
+            pickUp(reel, "shard-one", () => say(["The label says: 1 of. Then it is torn."]));
+          });
+        }
+      },
+    });
   }
 
   function openClock() {
-    if (state.solved.clock) {
-      sfx("tick");
-      hint("It agrees with the photograph now. It has not moved since.");
-      return;
-    }
-    clockTime = { h: 10, m: 10 };
-    openModal({
-      label: "Set the clock",
-      className: "clock-modal",
-      html: `
-        <p class="modal-kicker">The study clock</p>
-        <h2 class="modal-title">The Wrong Minute</h2>
-        <p class="modal-text">The hands are loose, and turn without complaint. This clock was not always wrong. Someone must have seen it right.</p>
-        <div class="clock-wrap">
-          <div class="clock-face" aria-hidden="true" id="clock-face">
-            <span class="clock-tick t12"></span><span class="clock-tick t3"></span><span class="clock-tick t6"></span><span class="clock-tick t9"></span>
-            <span class="clock-num n12">XII</span><span class="clock-num n3">III</span><span class="clock-num n6">VI</span><span class="clock-num n9">IX</span>
-            <span class="clock-hand clock-hour" id="clock-hour"></span>
-            <span class="clock-hand clock-minute" id="clock-minute"></span>
-            <span class="clock-pin"></span>
-          </div>
-          <div class="clock-readout" id="clock-readout" aria-live="polite">10:10</div>
-          <div class="clock-controls">
-            <button type="button" class="clock-btn" data-clock="hour" data-delta="-1" aria-label="Move hour hand back">hour −</button>
-            <button type="button" class="clock-btn" data-clock="hour" data-delta="1" aria-label="Move hour hand forward">hour +</button>
-            <button type="button" class="clock-btn" data-clock="minute" data-delta="-5" aria-label="Move minute hand back five minutes">min −</button>
-            <button type="button" class="clock-btn" data-clock="minute" data-delta="5" aria-label="Move minute hand forward five minutes">min +</button>
-          </div>
-          <button type="button" class="btn" id="clock-set">Set the hands</button>
-          <p class="puzzle-hint" id="clock-msg">The room waits to be told when it is.</p>
-        </div>
-      `,
+    const solved = !!state.solved.clock;
+    clockTime = solved ? { h: 3, m: 15 } : { h: 7, m: 5 };
+    closeup({
+      scene: "clock",
+      from: "hs-clock",
+      label: "The clock. Drag the hands, or use the arrow keys.",
+      stage: `
+        <div class="dial-area" style="${box(560, 140, 800, 800)}" role="group" aria-label="Clock hands">
+          <button type="button" class="hand hand-hour" aria-label="Hour hand"></button>
+          <button type="button" class="hand hand-minute" aria-label="Minute hand"></button>
+          <span class="hand-pin"></span>
+        </div>`,
+      lines: solved
+        ? ["It agrees with the photograph now."]
+        : ["The hands are loose.", "This is not when it stopped. Somebody moved them."],
       onMount(card) {
-        const hourEl = $("#clock-hour", card);
-        const minuteEl = $("#clock-minute", card);
-        const readout = $("#clock-readout", card);
-        const msg = $("#clock-msg", card);
-        const face = $("#clock-face", card);
-        const update = () => {
-          const hourAngle = (clockTime.h % 12) * 30 + clockTime.m * 0.5;
-          const minuteAngle = clockTime.m * 6;
-          if (hourEl) hourEl.style.transform = `rotate(${hourAngle}deg)`;
-          if (minuteEl) minuteEl.style.transform = `rotate(${minuteAngle}deg)`;
-          if (readout) {
-            readout.textContent = `${String(clockTime.h).padStart(2, "0")}:${String(
-              clockTime.m,
-            ).padStart(2, "0")}`;
-          }
+        const dial = $(".dial-area", card);
+        const hands = { h: $(".hand-hour", card), m: $(".hand-minute", card) };
+        let settle = 0;
+        const draw = () => {
+          hands.h.style.transform = `rotate(${(clockTime.h % 12) * 30 + clockTime.m * 0.5}deg)`;
+          hands.m.style.transform = `rotate(${clockTime.m * 6}deg)`;
+          dial.dataset.time = `${clockTime.h}:${String(clockTime.m).padStart(2, "0")}`;
         };
-        update();
-        $$(".clock-btn", card).forEach((btn) => {
-          btn.addEventListener("click", () => {
-            sfx("tick");
-            const hand = btn.dataset.clock;
-            const delta = Number(btn.dataset.delta);
-            if (hand === "hour") clockTime.h = (clockTime.h + delta + 12) % 12 || 12;
-            else clockTime.m = (clockTime.m + delta + 60) % 60;
-            update();
-          });
-        });
-        const setBtn = $("#clock-set", card);
-        if (setBtn) {
-          setBtn.addEventListener("click", () => {
-            if (clockTime.h === 3 && clockTime.m === 15) {
-              state.solved.clock = true;
-              saveState();
-              grantMemory("timekeeper");
-              unlockClue("clock");
-              sfx("chime");
-              closeModal();
-              const mirror = $("#hs-mirror");
-              if (mirror) mirror.classList.add("ready");
-              hint("One tick, then nothing. In the mirror, something catches up with you.");
-            } else if (clockTime.h === 11 && clockTime.m === 45) {
-              sfx("whisper");
-              msg.textContent = "The room tilts. Somewhere, a door closes backwards.";
-              if (face) face.classList.add("wrong");
-              setTimeout(() => face && face.classList.remove("wrong"), 500);
-            } else {
-              sfx("error");
-              msg.textContent = hasItem("old-photo")
-                ? "Not that minute. You have a picture of the right one."
-                : "Not that minute. Somebody in this room was writing things down.";
-              if (face) face.classList.add("wrong");
-              setTimeout(() => face && face.classList.remove("wrong"), 500);
+        draw();
+        const changed = () => {
+          sfx("tick");
+          draw();
+          window.clearTimeout(settle);
+        };
+        const released = () => {
+          window.clearTimeout(settle);
+          settle = window.setTimeout(() => {
+            if (!card.isConnected || state.solved.clock) return;
+            if (clockTime.h !== 3 || clockTime.m !== 15) {
+              if (Math.random() < 0.4) {
+                say([
+                  hasItem("old-photo")
+                    ? "Not that minute. I have a picture of the right one."
+                    : "It could be any minute. Somebody must have written it down.",
+                ]);
+              }
+              return;
             }
+            state.solved.clock = true;
+            saveState();
+            grantMemory("timekeeper");
+            unlockClue("clock");
+            sfx("chime");
+            refreshHotspotStates();
+            say(["One tick. Then nothing.", "In the mirror, something catches up with me."]);
+            window.setTimeout(() => card.isConnected && closeModal(), 2600);
+          }, 650);
+        };
+        for (const which of ["h", "m"]) {
+          const hand = hands[which];
+          hand.addEventListener("pointerdown", (ev) => {
+            if (state.solved.clock) return;
+            ev.preventDefault();
+            hand.focus({ preventScroll: true });
+            hand.setPointerCapture(ev.pointerId);
+            const move = (e) => {
+              const r = dial.getBoundingClientRect();
+              const deg =
+                (Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) *
+                  180) /
+                Math.PI;
+              const turn = (deg + 360) % 360;
+              if (which === "h") {
+                // The hour hand creeps with the minutes, so allow for that when reading it.
+                const h = Math.round((turn - clockTime.m * 0.5 + 360) / 30) % 12 || 12;
+                if (h !== clockTime.h) {
+                  clockTime.h = h;
+                  changed();
+                }
+              } else {
+                const mm = (Math.round(turn / 30) * 5) % 60;
+                if (mm !== clockTime.m) {
+                  clockTime.m = mm;
+                  changed();
+                }
+              }
+            };
+            const up = () => {
+              hand.removeEventListener("pointermove", move);
+              hand.removeEventListener("pointerup", up);
+              hand.removeEventListener("pointercancel", up);
+              released();
+            };
+            hand.addEventListener("pointermove", move);
+            hand.addEventListener("pointerup", up);
+            hand.addEventListener("pointercancel", up);
+          });
+          hand.addEventListener("keydown", (ev) => {
+            const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+            if (!d || state.solved.clock) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (which === "h") clockTime.h = ((clockTime.h + d + 11) % 12) + 1;
+            else clockTime.m = (clockTime.m + d * 5 + 60) % 60;
+            changed();
+            released();
           });
         }
       },
@@ -1051,217 +1262,203 @@
   }
 
   function openMirror() {
-    if (!state.solved.clock) {
-      openModal({
-        label: "The old mirror",
-        className: "mirror-modal",
-        html: `
-          <p class="modal-kicker">The glass is cold</p>
-          <h2 class="modal-title">Your Reflection Is Late</h2>
-          <p class="modal-text">For half a second, the person in the mirror is still doing what you did a moment ago. Then they catch up.</p>
-          <p class="modal-text">They are holding something you are not holding. You cannot see what it is.</p>
-          <p class="modal-hint">Your reflection is keeping a different time.</p>
-          <div class="modal-actions"><button class="btn ghost" type="button" data-close>Step away</button></div>
-        `,
-      });
-      return;
-    }
-    if (!state.solved.mirror) {
-      state.solved.mirror = true;
-      saveState();
-      addItem("rune-stone");
-      grantMemory("mirror");
-      unlockClue("mirror");
-      sfx("shard");
-      const hs = $("#hs-mirror");
-      if (hs) hs.classList.add("found");
-    }
-    openModal({
-      label: "The mirror message",
-      className: "mirror-modal",
-      html: `
-        <p class="modal-kicker">The glass clears</p>
-        <h2 class="modal-title">It Was Holding a Fuse</h2>
-        <div class="mirror-words" aria-label="It only moves when the picture cuts">
-          <span>IT ONLY MOVES WHEN</span>
-          <span>THE PICTURE CUTS</span>
+    const ready = !!state.solved.clock;
+    const taken = !!state.solved.mirror;
+    closeup({
+      scene: "mirror",
+      from: "hs-mirror",
+      label: "The mirror",
+      className: ready ? "ready" : "",
+      stage: `
+        <div class="glass" style="${box(548, 62, 824, 996)}">
+          <img class="late" src="${ART}it-reflection.webp${VER}" alt="" draggable="false">
+          ${ready ? '<p class="breath" aria-label="It only moves when the picture cuts">it only moves<br>when the<br>picture cuts</p>' : ""}
         </div>
-        <p class="modal-text">The words are breathed on the glass from the other side. Your reflection opens its hand. You look down, and yours is open too, with a small glass fuse in it.</p>
-        <p class="modal-text">Behind your reflection there is a chair. Behind you there is not.</p>
-        <div class="rune-art" aria-hidden="true">${ICONS.fuse}</div>
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Look away</button></div>
-      `,
+        ${ready && !taken ? sprite("fuse", 850, 770, 220, 103, "pickable offered", "Glass fuse") : ""}`,
+      lines: !ready
+        ? ["My reflection is late.", "Half a second. Less, when it notices me looking."]
+        : taken
+          ? ["It keeps time with me now. I liked it better late."]
+          : [
+              "There is writing, breathed on from the other side.",
+              "It is holding something out. So am I, apparently.",
+            ],
+      onMount(card) {
+        const late = $(".late", card);
+        if (!reduced) {
+          card.addEventListener("pointermove", (ev) => {
+            const r = card.getBoundingClientRect();
+            const x = ((ev.clientX - r.left) / r.width - 0.5) * 22;
+            window.setTimeout(
+              () => (late.style.transform = `translateX(calc(-50% + ${x}%))`),
+              ready ? 0 : 520,
+            );
+          });
+        }
+        const item = $(".pickable", card);
+        if (item) {
+          item.addEventListener("click", () => {
+            state.solved.mirror = true;
+            saveState();
+            grantMemory("mirror");
+            unlockClue("mirror");
+            sfx("shard");
+            pickUp(item, "rune-stone", () =>
+              say([
+                "A glass fuse, still warm.",
+                "There is a chair behind my reflection. There is no chair behind me.",
+              ]),
+            );
+          });
+        }
+      },
     });
   }
 
   function openSafe() {
-    if (state.solved.safe) {
-      openModal({
-        label: "The open safe",
-        className: "safe-modal",
-        html: `
-          <p class="modal-kicker">Four digits, counted</p>
-          <h2 class="modal-title">The Safe Hangs Open</h2>
-          <p class="modal-text">The inside is lined with green felt. A half-moon in the dust marks where the reel was kept. On the inside of the door, somebody has scratched tally marks. They go on for longer than they should.</p>
-          <div class="modal-actions"><button class="btn ghost" type="button" data-close>Close the door</button></div>
-        `,
-      });
-      return;
-    }
-    keypadCode = "";
-    keypadFails = 0;
-    openModal({
-      label: "The wall safe keypad",
-      className: "keypad-modal",
-      html: `
-        <p class="modal-kicker">Wall safe · four digits</p>
-        <h2 class="modal-title">The Wall Wants a Number</h2>
-        <div class="keypad-display" id="keypad-display" aria-live="polite">····</div>
-        <div class="keypad-grid" id="keypad-grid">
-          ${[1, 2, 3, 4, 5, 6, 7, 8, 9]
-            .map(
-              (n) =>
-                `<button type="button" class="keypad-key" data-key="${n}" aria-label="${n}">${n}</button>`,
-            )
-            .join("")}
-          <button type="button" class="keypad-key keypad-clear" data-key="clear" aria-label="Clear">C</button>
-          <button type="button" class="keypad-key" data-key="0" aria-label="0">0</button>
-          <button type="button" class="keypad-key keypad-enter" data-key="enter" aria-label="Enter">↵</button>
-        </div>
-        <p class="puzzle-hint" id="keypad-msg">A moth is stamped above the dial, and one word: COUNT.</p>
-      `,
+    const open = !!state.solved.safe;
+    const wheels = [0, 0, 0, 0];
+    const gone = !!state.solved.reelTwo || hasItem("shard-two") || !!state.solved.chest;
+    closeup({
+      scene: "safe",
+      from: "hs-safe",
+      label: "The wall safe",
+      stage: `
+        ${gone ? "" : sprite("reel2", 820, 560, 290, 290, "pickable", "Half a tape reel")}
+        <div class="safe-door ${open ? "open" : ""}" style="${box(520, 130, 900, 820)}">
+          <img src="${ART}it-safedoor.webp${VER}" alt="" draggable="false">
+          ${wheels.map((_, i) => `<button type="button" class="wheel" style="left:${(196 + i * 130) / 9}%" data-wheel="${i}" aria-label="Wheel ${i + 1}: 0"><span>0</span></button>`).join("")}
+          <button type="button" class="safe-handle" aria-label="Turn the handle"><img src="${ART}it-handle.webp${VER}" alt="" draggable="false"></button>
+        </div>`,
+      lines: open
+        ? ["Tally marks, on the inside. They go on too long."]
+        : ["Four wheels, and one word.", "Count what?"],
       onMount(card) {
-        const display = $("#keypad-display", card);
-        const msg = $("#keypad-msg", card);
-        const render = () => {
-          if (display) {
-            display.textContent = keypadCode.padEnd(4, "·") || "····";
-          }
-        };
-        const press = (key) => {
-          if (key === "clear") {
-            keypadCode = "";
+        const door = $(".safe-door", card);
+        $$(".wheel", card).forEach((w, i) => {
+          const turn = (d) => {
+            if (state.solved.safe) return;
+            wheels[i] = (wheels[i] + d + 10) % 10;
             sfx("tick");
-            render();
+            w.setAttribute("aria-label", `Wheel ${i + 1}: ${wheels[i]}`);
+            const s = $("span", w);
+            s.textContent = wheels[i];
+            if (!reduced) {
+              s.animate(
+                [
+                  { transform: `translateY(${d * 60}%)`, opacity: 0.2 },
+                  { transform: "none", opacity: 1 },
+                ],
+                { duration: 140 },
+              );
+            }
+          };
+          w.addEventListener("click", () => turn(1));
+          w.addEventListener(
+            "wheel",
+            (ev) => {
+              ev.preventDefault();
+              turn(ev.deltaY > 0 ? 1 : -1);
+            },
+            { passive: false },
+          );
+          w.addEventListener("keydown", (ev) => {
+            if (/^[0-9]$/.test(ev.key)) turn(Number(ev.key) - wheels[i]);
+          });
+        });
+        const grip = $(".safe-handle", card);
+        grip.addEventListener("click", () => {
+          if (state.solved.safe) return;
+          if (wheels.join("") !== houseCount()) {
+            keypadFails++;
+            sfx("error");
+            grip.animate(
+              [{ transform: "none" }, { transform: "rotate(14deg)" }, { transform: "none" }],
+              { duration: 260 },
+            );
+            say([
+              keypadFails < 2
+                ? "It gives a little, then thinks better of it."
+                : state.solved.radio
+                  ? "The voice gave an order. I should walk the house and count again."
+                  : "Four things to count. I do not know which comes first.",
+            ]);
             return;
           }
-          if (key === "enter") {
-            if (keypadCode.length < 4) {
-              sfx("error");
-              if (msg) msg.textContent = "The safe wants four digits.";
-              return;
-            }
-            if (keypadCode === houseCount()) {
-              state.solved.safe = true;
-              saveState();
-              addItem("shard-two");
-              grantMemory("safe");
-              unlockClue("safe");
-              sfx("lock");
-              closeModal();
-              hint("The wall lets go of the second half. Behind you, wood creaks.");
-              refreshHotspotStates();
-            } else {
-              keypadFails++;
-              sfx("error");
-              keypadCode = "";
-              render();
-              card.classList.add("shake");
-              setTimeout(() => card.classList.remove("shake"), 450);
-              if (msg) {
-                msg.textContent =
-                  keypadFails >= 3
-                    ? state.solved.radio
-                      ? "The voice gave an order. Walk the house and count again."
-                      : "Four digits, one for each thing on the gate poster. In what order?"
-                    : "The handle does not move.";
-              }
-            }
-            return;
-          }
-          if (keypadCode.length < 4) {
-            keypadCode += key;
-            sfx("tick");
-            render();
-          }
-        };
-        $$(".keypad-key", card).forEach((btn) => {
-          btn.addEventListener("click", () => press(btn.dataset.key));
+          state.solved.safe = true;
+          saveState();
+          grantMemory("safe");
+          unlockClue("safe");
+          sfx("lock");
+          grip.classList.add("turned");
+          refreshHotspotStates();
+          window.setTimeout(() => {
+            sfx("creak");
+            door.classList.add("open");
+            if (card.isConnected) say(["The wall lets go of it.", "Behind me, wood creaks."]);
+          }, 620);
         });
-        card.addEventListener("keydown", (ev) => {
-          if (/^[0-9]$/.test(ev.key)) {
-            ev.preventDefault();
-            press(ev.key);
-          } else if (ev.key === "Backspace") {
-            ev.preventDefault();
-            keypadCode = keypadCode.slice(0, -1);
-            render();
-          } else if (ev.key === "Enter") {
-            ev.preventDefault();
-            press("enter");
-          }
-        });
-        card.setAttribute("tabindex", "-1");
-        card.focus({ preventScroll: true });
+        const reel = $(".pickable", card);
+        if (reel) {
+          reel.addEventListener("click", () => {
+            state.solved.reelTwo = true;
+            saveState();
+            pickUp(reel, "shard-two", () =>
+              say(["The other half of the label: DO NOT PLAY TO THE END."]),
+            );
+          });
+        }
       },
     });
   }
 
   function openTypewriter() {
-    const first = !state.solved.typewriter;
-    if (first) {
-      state.solved.typewriter = true;
-      saveState();
-      addItem("old-photo");
-      grantMemory("typewriter");
-      unlockClue("typewriter");
-      sfx("paper");
-    }
-    const sentenceDone = state.memories.includes("sentence");
-    openModal({
-      label: "The unfinished letter",
-      className: "letter-modal",
-      html: `
-        <p class="modal-kicker">Still warm · the keys are depressed</p>
-        <div class="letter-paper">
-          <p class="letter-date">14 July 1986 · the study · still raining</p>
-          <p class="letter-line">It only moves when the picture cuts. The room went dark for one minute, and when the light came back there was another chair. I have not looked at it directly. I have been telling myself:</p>
-          <p class="letter-line">There is no point of being afraid of something.</p>
-          <p class="letter-line">You either can solve it or</p>
-          <p class="letter-line letter-blank ${sentenceDone ? "filled" : ""}">${
-            sentenceDone ? "can't." : "___________________________"
-          }</p>
-          <p class="letter-sign">V., night operator</p>
-        </div>
-        <p class="modal-text">${first ? "A photograph slides out of the roller. It is this room, taken from behind whoever was typing." : "The page has not moved. You are almost sure there were fewer lines before."}</p>
-        <p class="modal-hint">${
-          sentenceDone
-            ? "The sentence is finished. The keys are quiet now."
-            : first
-              ? "Photograph added to your pockets. The blank line is still waiting."
-              : "The blank line is still waiting."
-        }</p>
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Leave the page</button></div>
-      `,
+    const done = state.memories.includes("sentence");
+    const hasPhoto = !!state.solved.typewriter;
+    closeup({
+      scene: "letter",
+      from: "hs-typewriter",
+      label: "The page in the typewriter",
+      stage: `
+        ${hasPhoto ? "" : sprite("photo", 1345, 380, 420, 315, "pickable tucked", "Photograph")}
+        <div class="typed" style="${box(580, 50, 730, 700)}">
+          <p>14 July 1986. Still raining.</p>
+          <p>It only moves when the picture cuts. The room went dark for one minute, and when the light came back there was another chair.</p>
+          <p>I have not looked at it directly. I have been telling myself:</p>
+          <p>There is no point of being afraid of something. You either can solve it or <span class="letter-blank ${done ? "filled" : ""}">${done ? "can't." : ""}</span></p>
+        </div>`,
+      lines: hasPhoto
+        ? ["The last line is still waiting for a word."]
+        : ["The keys are warm.", "There is a photograph caught in the roller."],
       onMount(card) {
+        unlockClue("typewriter");
+        grantMemory("typewriter");
+        const photo = $(".pickable", card);
+        if (photo) {
+          photo.addEventListener("click", () => {
+            state.solved.typewriter = true;
+            saveState();
+            sfx("paper");
+            pickUp(photo, "old-photo", () =>
+              say(["This room, from behind whoever was typing.", "I should look at it properly."]),
+            );
+          });
+        }
         let buffer = "";
         card.addEventListener("keydown", (ev) => {
-          if (ev.key.length !== 1 || !/[a-zA-Z']/.test(ev.key)) return;
-          if (!/[a-zA-Z]/.test(ev.key)) return;
+          if (ev.key.length !== 1 || !/[a-zA-Z]/.test(ev.key)) return;
+          sfx("tick");
           buffer = (buffer + ev.key.toLowerCase()).slice(-24);
           if (!buffer.endsWith("cant")) return;
           buffer = "";
           const blank = $(".letter-blank", card);
-          const hintLine = $(".modal-hint", card);
-          if (blank) {
-            blank.textContent = "can't.";
-            blank.classList.add("filled");
-          }
-          if (hintLine) hintLine.textContent = "The sentence is finished. The keys are quiet now.";
+          blank.textContent = "can't.";
+          blank.classList.add("filled");
           if (!state.memories.includes("sentence")) {
             grantMemory("sentence");
             unlockClue("last-word");
             sfx("paper");
+            say(["The carriage goes back by itself."]);
           }
         });
       },
@@ -1269,34 +1466,34 @@
   }
 
   function openGramophone() {
-    const first = !state.solved.gramophone;
-    if (first) {
-      state.solved.gramophone = true;
-      saveState();
-      unlockClue("gramophone");
-      grantMemory("gramophone");
-    }
-    sfx("gramophone");
-    openModal({
+    closeup({
+      scene: "gramophone",
+      from: "hs-gramophone",
       label: "The gramophone",
-      className: "music-modal",
-      html: `
-        <p class="modal-kicker">78 rpm · one record · no sleeve</p>
-        <h2 class="modal-title">Room Tone</h2>
-        <div class="record-wrap" aria-hidden="true">
-          <div class="record"><span class="record-label">A SHINY CUBE</span></div>
-          <div class="needle"></div>
-        </div>
-        <p class="modal-text">A few bars of something slow, and then no music at all: just this room, recorded while it was empty. Rain. The clock. The lamp.</p>
-        <p class="modal-text">Near the end of the side, wood creaks, as if somebody had sat down to listen.</p>
-        <div class="modal-actions">
-          <button class="btn" type="button" id="replay-record">Play it again</button>
-          <button class="btn ghost" type="button" data-close>Lift the needle</button>
-        </div>
-      `,
+      stage: `${sprite("record", 490, 130, 820, 820, "record-disc")}${sprite("arm", 1330, 130, 200, 640, "tone-arm", "Tone arm")}`,
+      lines: ["One record. No sleeve."],
       onMount(card) {
-        const replay = $("#replay-record", card);
-        if (replay) replay.addEventListener("click", () => sfx("gramophone"));
+        const arm = $(".tone-arm", card);
+        arm.addEventListener("click", () => {
+          const playing = card.classList.toggle("playing");
+          if (!playing) {
+            sfx("click");
+            say(["The room goes on sounding like the record."]);
+            return;
+          }
+          window.setTimeout(() => sfx("gramophone"), 700);
+          say([
+            "A few bars of something slow.",
+            "Then just a room. Rain. A clock. This room, with nobody in it.",
+            "At the very end, wood creaks. Somebody has sat down to listen.",
+          ]);
+          if (!state.solved.gramophone) {
+            state.solved.gramophone = true;
+            saveState();
+            unlockClue("gramophone");
+            grantMemory("gramophone");
+          }
+        });
       },
     });
   }
@@ -1319,14 +1516,16 @@
       hint("An oil lamp, cold. There is still oil in it.");
       return;
     }
-    removeItem("matchbox");
     state.solved.lamp = true;
     saveState();
-    document.body.classList.add("lamp-lit");
-    sfx("match");
-    hint(
-      "The match catches, and the room comes out of the dark all at once, as if it had been waiting behind it.",
-    );
+    useItem("matchbox", $("#hs-lamp"), () => {
+      document.body.classList.add("lamp-lit");
+      sfx("match");
+    });
+    say([
+      "The match catches.",
+      "The room comes out of the dark all at once, as if it had been standing behind it.",
+    ]);
   }
 
   function lookAtMoon() {
@@ -1374,106 +1573,101 @@
   }
 
   function openBooks() {
-    openModal({
+    const n = C.skills.length;
+    const w = Math.min(230, 1560 / n);
+    closeup({
+      scene: "books",
+      from: "hs-books",
       label: "The bookshelf",
-      className: "books-modal",
-      html: `
-        <p class="modal-kicker">Spines · labels · annotated margins</p>
-        <h2 class="modal-title">The Bookshelf</h2>
-        <p class="modal-text">None of the books have titles on the outside. Open one and a skill falls out.</p>
-        <div class="books-grid">
-          ${C.skills
-            .map(
-              (group) => `
-                <section class="book-group">
-                  <h3>${group.group}</h3>
-                  <p>${group.items.join(" · ")}</p>
-                </section>`,
-            )
-            .join("")}
-        </div>
-        <p class="modal-whisper">In the hollowed-out atlas: “the room is the résumé.”</p>
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Slide the shelf shut</button></div>
-      `,
+      stage: C.skills
+        .map(
+          (g, i) =>
+            `<button type="button" class="sprite book" style="${box(960 - (n * w) / 2 + i * w, 200, w - 8, 700)}" aria-label="${g.group}: ${g.items.join(", ")}"><img src="${ART}it-book${i % 6}.webp${VER}" alt="" draggable="false"><span>${g.group}</span></button>`,
+        )
+        .join(""),
+      lines: ["Handbooks. The operator's successor reads a lot."],
+      onMount(card) {
+        const all = $$(".book", card);
+        all.forEach((b, i) =>
+          b.addEventListener("click", () => {
+            sfx("page");
+            all.forEach((o) => o.classList.toggle("pulled", o === b));
+            say([`${C.skills[i].group}: ${C.skills[i].items.join(", ")}.`]);
+          }),
+        );
+      },
     });
   }
 
   function openChest() {
-    const shards = ["shard-one", "shard-two"].filter(hasItem);
-    if (state.solved.chest) {
-      openModal({
-        label: "The player",
-        className: "cube-modal",
-        html: `
-          <p class="modal-kicker">Stopped · rewound</p>
-          <h2 class="modal-title">The Last Broadcast</h2>
-          <div class="cube-art" aria-hidden="true">${ICONS.tape}</div>
-          <p class="modal-text">The reel sits on its spindle. There are four dents in the floorboards behind you, where a chair stood for a very long time.</p>
-          <div class="modal-actions">
-            <button class="btn" type="button" id="replay-ending">Play it again</button>
-            <button class="btn ghost" type="button" data-close>Leave it be</button>
-          </div>
-        `,
-        onMount(card) {
-          const replay = $("#replay-ending", card);
-          if (replay) {
-            replay.addEventListener("click", () => {
-              closeModal();
-              setTimeout(startEnding, 250);
-            });
-          }
-        },
-      });
-      return;
-    }
-    if (shards.length < 2) {
-      sfx("error");
-      openModal({
-        label: "The player",
-        className: "cube-modal",
-        html: `
-          <p class="modal-kicker">Not a chest · a machine in a chest</p>
-          <h2 class="modal-title">Something to Play It On</h2>
-          <div class="cube-art incomplete" aria-hidden="true">${ICONS.tape}</div>
-          <p class="modal-text">Under the lid is a reel-to-reel player, wired into the floor. A red light says it is recording. The spindle is empty.</p>
-          <p class="modal-hint">${shards.length === 0 ? "No tape." : "Half a tape. It will not play half a night."}</p>
-          <div class="modal-actions"><button class="btn ghost" type="button" data-close>Step back</button></div>
-        `,
-      });
-      return;
-    }
-    openModal({
-      label: "Splice the tape",
-      className: "cube-modal",
-      html: `
-        <p class="modal-kicker">Two halves · one night</p>
-        <h2 class="modal-title">Do Not Play to the End</h2>
-        <div class="shard-pair" aria-hidden="true">${ICONS.reel}${ICONS.reelTwo}</div>
-        <p class="modal-text">The loose ends find each other before you can line them up. The player lifts its arm. Behind you, whoever is in the chair leans forward.</p>
-        <p class="modal-text">It has been waiting since 1986 to see how this finishes.</p>
-        <div class="modal-actions">
-          <button class="btn" type="button" id="assemble-cube">Play it to the end</button>
-          <button class="btn ghost" type="button" data-close>Not yet</button>
-        </div>
-      `,
+    const done = !!state.solved.chest;
+    closeup({
+      scene: "chest",
+      from: "hs-chest",
+      label: "The player in the chest",
+      className: done ? "loaded" : "",
+      stage: `
+        ${sprite("tape", 500, 250, 380, 380, "spool spool-a")}
+        ${sprite("tape", 1040, 250, 380, 380, "spool spool-b")}
+        <button type="button" class="sprite spindle" style="${box(490, 240, 940, 400)}" aria-label="Empty spindles"></button>
+        <button type="button" class="sprite play-key" style="${box(850, 680, 220, 130)}" aria-label="Play"></button>
+        ${sprite("chestlid", 290, 50, 1340, 980, "chest-lid", "Chest lid")}`,
       onMount(card) {
-        const btn = $("#assemble-cube", card);
-        if (btn) {
-          btn.addEventListener("click", () => {
-            state.solved.chest = true;
-            state.solved.cube = true;
-            saveState();
-            removeItem("shard-one");
-            removeItem("shard-two");
-            addItem("cube");
-            grantMemory("cube");
+        const lid = $(".chest-lid", card);
+        const reels = ["shard-one", "shard-two"];
+        lid.addEventListener("click", () => {
+          if (lid.classList.contains("open")) return;
+          lid.classList.add("open");
+          sfx("creak");
+          say(
+            state.solved.chest
+              ? ["Rewound. I could watch it again."]
+              : ["Not a chest. A machine, in a chest.", "The red light says it is recording."],
+          );
+        });
+        window.setTimeout(
+          () => card.isConnected && !lid.classList.contains("open") && lid.click(),
+          reduced ? 0 : 900,
+        );
+        const load = () => {
+          if (state.solved.chest || card.classList.contains("loaded")) return;
+          const have = reels.filter(hasItem);
+          if (have.length < 2) {
+            sfx("error");
+            say([have.length ? "Half a tape will not play half a night." : "No tape."]);
+            return;
+          }
+          card.classList.add("loading");
+          state.solved.chest = true;
+          state.solved.cube = true;
+          saveState();
+          grantMemory("cube");
+          useItem("shard-one", $(".spool-a", card), () => {});
+          useItem("shard-two", $(".spool-a", card), () => {
+            card.classList.add("loaded");
             sfx("assemble");
-            closeModal();
+            addItem("cube");
             refreshHotspotStates();
-            hint("The red light goes out.");
-            setTimeout(startEnding, reduced ? 300 : 1400);
+            if (card.isConnected) {
+              say([
+                "The loose ends find each other before I can line them up.",
+                "Whoever is in the chair leans forward.",
+                "Play.",
+              ]);
+            }
           });
-        }
+        };
+        $(".spindle", card).addEventListener("click", load);
+        $(".play-key", card).addEventListener("click", () => {
+          if (!card.classList.contains("loaded")) {
+            load();
+            return;
+          }
+          sfx("lock");
+          card.classList.add("playing");
+          say(["It has been waiting since 1986 to see how this ends."]);
+          window.setTimeout(startEnding, reduced ? 300 : 3200);
+        });
       },
     });
   }
@@ -1529,33 +1723,20 @@
   function openItem(id) {
     const item = C.items[id];
     if (!item) return;
-    const usedHint = item.use || "";
-    // The photograph is evidence: it shows the time, it never says it.
-    const hero = item.photo
-      ? `<figure class="photo-evidence" role="img" aria-label="Photograph of the study. The wall clock's short hand is just past three and its long hand points to the three. An empty chair stands beside the desk.">
-          <svg viewBox="0 0 320 220" aria-hidden="true">
-            <rect width="320" height="220" fill="#b9a981"/><path d="M0 150H320V220H0z" fill="#6f6146"/>
-            <path d="M22 26h66v84H22zM55 26v84M22 70h66" fill="#8d8264" stroke="#2c2418" stroke-width="3"/>
-            <circle cx="206" cy="66" r="47" fill="#5a4c34"/><circle cx="206" cy="66" r="39" fill="#e6dab5" stroke="#2c2418" stroke-width="3"/>
-            <path d="M206 31v7M206 94v7M171 66h7M234 66h7" stroke="#2c2418" stroke-width="3.4"/>
-            <path d="M206 66l19.8 2.6" stroke="#2c2418" stroke-width="6" stroke-linecap="round"/><path d="M206 66h30" stroke="#2c2418" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M78 146h150v9H78zM88 155v50M218 155v50M120 146v-22h44v22M128 124v-16h28v16" fill="#453a27" stroke="#2c2418" stroke-width="3"/>
-            <path d="M262 212v-44M300 212v-44M258 168h46M264 168v-58q17-9 34 0v58M264 126h34M264 140h34" fill="none" stroke="#1d170f" stroke-width="5"/>
-            <path d="M0 0h320v220H0z" fill="url(#pv)"/><defs><radialGradient id="pv"><stop offset=".5" stop-color="#1a1208" stop-opacity="0"/><stop offset="1" stop-color="#1a1208" stop-opacity=".72"/></radialGradient></defs>
-          </svg></figure>`
-      : `<div class="item-hero">${item.icon || ""}</div>`;
-    openModal({
-      label: `Inspect ${item.name}`,
-      className: "item-modal",
-      html: `
-        <p class="modal-kicker">In your pockets</p>
-        ${hero}
-        <h2 class="modal-title">${item.name}</h2>
-        <p class="modal-text">${item.description}</p>
-        <p class="modal-whisper">${item.lore}</p>
-        ${usedHint ? `<p class="modal-hint">${usedHint}</p>` : ""}
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Put it away</button></div>
-      `,
+    const big = id === "old-photo";
+    const sizes = {
+      matchbox: [420, 308],
+      "brass-key": [270, 460],
+      "old-photo": [1000, 750],
+      "rune-stone": [480, 224],
+    };
+    const [w, h] = sizes[id] || [460, 460];
+    closeup({
+      scene: "cloth",
+      label: `${item.name}. ${big ? "The clock in the photograph: short hand just past three, long hand on the three." : ""}`,
+      className: "inspect",
+      stage: `<img class="sprite held" style="${box(960 - w / 2, (big ? 470 : 500) - h / 2, w, h)}" src="${itemSrc(id)}" alt="" draggable="false">`,
+      lines: [item.description, item.lore, item.use],
     });
   }
 
@@ -1575,25 +1756,15 @@
     sfx("page");
     openModal({
       label: "The archive journal",
-      className: "journal-modal",
-      wide: true,
-      html: `
-        <div class="journal-head">
-          <div>
-            <p class="modal-kicker">Property of the room</p>
-            <h2 class="modal-title">The Archive</h2>
-            <p class="journal-sub">${state.memories.length} of ${C.memories.length} memories · ${state.clues.length} of ${Object.keys(C.clues).length} clues</p>
-          </div>
-          <div class="journal-cube" aria-hidden="true">
-            <svg viewBox="0 0 64 64"><path d="M32 6l24 14v26L32 60 8 46V20z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 20l24 14 24-14M32 34v26" fill="none" stroke="currentColor" stroke-width="1"/></svg>
-          </div>
-        </div>
+      className: "closeup closeup-book journal-modal",
+      html: `<div class="stage" style="background-image:url(${ART}close-book.webp${VER})"><div class="pages">
+        <p class="journal-sub">${state.memories.length} of ${C.memories.length} memories · ${state.clues.length} of ${Object.keys(C.clues).length} clues</p>
         <nav class="journal-tabs" role="tablist" aria-label="Journal sections">
           ${[
             ["clues", "Clues"],
             ["memories", "Memories"],
-            ["archive", "Archive"],
-            ["about", "About"],
+            ["archive", "Documents"],
+            ["about", "The maker"],
           ]
             .map(
               ([id, label]) =>
@@ -1606,8 +1777,8 @@
         <div class="journal-content" id="journal-content"></div>
         <div class="journal-foot">
           <span>progress is kept in this browser</span>
-          <button type="button" class="link-btn" id="journal-reset">burn the archive</button>
-        </div>
+          <button type="button" class="link-btn" id="journal-reset">burn the notebook</button>
+        </div></div></div>
       `,
       onMount(card) {
         const content = $("#journal-content", card);
@@ -1661,7 +1832,10 @@
         const reset = $("#journal-reset", card);
         if (reset) {
           reset.addEventListener("click", () => {
-            if (window.confirm("Burn the archive? All memories, clues and objects will be lost.")) {
+            if (!reset.dataset.sure) {
+              reset.dataset.sure = "1";
+              reset.textContent = "everything will be lost. burn it?";
+            } else {
               try {
                 localStorage.removeItem(SAVE_KEY);
               } catch {
@@ -1836,55 +2010,68 @@
   }
 
   function openHelp() {
-    openModal({
-      label: "How to explore",
-      className: "help-modal",
-      html: `
-        <p class="modal-kicker">Notes for the next operator</p>
-        <h2 class="modal-title">If You Are Reading This, Keep the Lamp Lit</h2>
-        <ul class="help-list">
-          ${C.help.map((h) => `<li>${h}</li>`).join("")}
-          <li>Mouse, touch and keyboard all work. The room is old, but not that old.</li>
-          <li>There are ${C.memories.length} memories, some of them hidden. The journal counts what you find.</li>
-        </ul>
-        <p class="modal-whisper">“There is no point of being afraid of something. You either can solve it or can't.”</p>
-        <div class="modal-actions">
-          <button class="btn" type="button" data-close>Begin</button>
-          <button class="btn ghost" type="button" id="help-hint">Ask the room for a hint</button>
-          <a class="btn ghost" href="${C.profile.links[1].url}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-        </div>
-      `,
+    closeup({
+      scene: "paper",
+      label: "Notes for the next operator",
+      stage: `
+        <article class="sheet" tabindex="0">
+          <p class="sheet-kicker">Notes for the next operator</p>
+          <h2>Keep the lamp lit</h2>
+          <ul>${C.help.map((h) => `<li>${h}</li>`).join("")}</ul>
+          <p class="sheet-sub">“There is no point of being afraid of something. You either can solve it or can't.”</p>
+          <button class="sheet-link" type="button" id="help-hint">I am stuck. Think out loud.</button>
+        </article>`,
       onMount(card) {
-        const hintBtn = $("#help-hint", card);
-        if (hintBtn) {
-          hintBtn.addEventListener("click", () => {
-            closeModal();
-            setTimeout(() => hint(contextualHint(), 7500), 260);
-          });
-        }
+        $("#help-hint", card).addEventListener("click", () => {
+          closeModal();
+          window.setTimeout(() => say([contextualHint()]), 350);
+        });
       },
     });
   }
 
   /* ----------------------------------------------------------------- modal */
 
-  function openModal({ html, className = "", label = "Archive", wide = false, onMount }) {
+  function pushIn(from) {
+    const el = typeof from === "string" ? document.getElementById(from) : from;
+    if (!el || reduced) return;
+    const r = el.getBoundingClientRect();
+    const v = roomView.getBoundingClientRect();
+    const cx = r.left + r.width / 2 - v.left;
+    const cy = r.top + r.height / 2 - v.top;
+    scene.style.setProperty("--zx", `${v.width / 2 - cx}px`);
+    scene.style.setProperty("--zy", `${v.height / 2 - cy}px`);
+    scene.style.setProperty("--zoom-scale", "2.6");
+    scene.style.transformOrigin = `${cx}px ${cy}px`;
+    scene.classList.add("zoom", "pushed");
+  }
+
+  function pullBack() {
+    if (scene.classList.contains("pushed")) scene.classList.remove("zoom", "pushed");
+  }
+
+  function openModal({ html, className = "", label = "Archive", wide = false, onMount, from }) {
     if (!modalRoot) return;
     if (modalOpen) closeModal(true);
+    window.clearTimeout(modalTimer);
+    sayQueue = [];
+    nextLine();
+    pushIn(from);
     lastFocus = document.activeElement;
     modalOpen = true;
     pauseMemoryToasts();
     document.body.classList.add("ui-modal");
     modalRoot.innerHTML = `
       <div class="modal-backdrop">
-        <article class="modal-card ${className} ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true" aria-label="${label}">
-          <button class="modal-close" type="button" aria-label="Close">×</button>
+        <article class="modal-card ${className} ${wide ? "modal-wide" : ""}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${label}">
+          <button class="modal-close" type="button" aria-label="Step back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19L2 5h20z"/></svg></button>
           <div class="modal-body">${html}</div>
         </article>
       </div>
     `;
     modalRoot.hidden = false;
-    requestAnimationFrame(() => modalRoot.classList.add("open"));
+    void modalRoot.offsetWidth;
+    modalRoot.classList.add("open");
 
     const backdrop = $(".modal-backdrop", modalRoot);
     const card = $(".modal-card", modalRoot);
@@ -1947,12 +2134,13 @@
     modalOpen = false;
     modalRoot.classList.remove("open");
     document.body.classList.remove("ui-modal");
+    pullBack();
     const finish = () => {
       modalRoot.hidden = true;
       modalRoot.innerHTML = "";
     };
     if (immediate || reduced) finish();
-    else setTimeout(finish, 260);
+    else modalTimer = window.setTimeout(finish, 380);
     if (lastFocus && typeof lastFocus.focus === "function") {
       try {
         lastFocus.focus({ preventScroll: true });
@@ -2075,11 +2263,14 @@
     const clock = $("#tape-clock");
     if (clock) clock.textContent = state.solved.clock ? "AM 3:15" : "AM --:--";
     const mode = $("#tape-mode");
-    if (mode) mode.textContent = state.solved.chest ? "■ STOP" : "● REC";
+    if (mode) mode.textContent = state.endingSeen ? "■ STOP" : "● REC";
   }
 
   function refreshHotspotStates() {
     updateTape();
+    for (const thing of LOOSE) if (thing.el) thing.el.hidden = !!thing.gone();
+    const ajar = $(".safe-ajar");
+    if (ajar) ajar.classList.toggle("show", !!state.solved.safe);
     const frame = $("#hs-frame");
     if (frame && state.solved.frame) frame.classList.add("found");
     const clockSolved = $("#wall-clock-solved");
@@ -2243,11 +2434,42 @@
 
   /* ------------------------------------------------------------------- boot */
 
+  const LOOSE = [
+    { layer: 1, art: "key", at: [352, 846, 40, 68], turn: -58, gone: () => state.solved.frame },
+    { layer: 1, art: "matchbox", at: [1556, 398, 56, 41], turn: 0, gone: () => state.solved.shelf },
+    {
+      layer: 3,
+      art: "photo",
+      at: [900, 486, 74, 56],
+      turn: 9,
+      gone: () => state.solved.typewriter,
+    },
+  ];
+  function buildLoose() {
+    for (const thing of LOOSE) {
+      const el = document.createElement("img");
+      el.className = "loose";
+      el.src = `${ART}it-${thing.art}.webp${VER}`;
+      el.alt = "";
+      el.draggable = false;
+      el.style.cssText = `${box(...thing.at)};transform:rotate(${thing.turn}deg)`;
+      layers[thing.layer].prepend(el);
+      thing.el = el;
+    }
+    const ajar = document.createElement("div");
+    ajar.className = "safe-ajar";
+    ajar.style.cssText = box(1346, 318, 150, 193);
+    ajar.innerHTML = `<img src="${ART}it-safedoor.webp${VER}" alt="">`;
+    layers[3].prepend(ajar);
+  }
+
   function buildLayers() {
     buildWorkshop();
     buildStudy();
     buildGallerySecret();
     buildCeiling();
+    buildLoose();
+    refreshHotspotStates();
   }
 
   function onRoomChange(ev) {
@@ -2298,6 +2520,14 @@
     refreshHotspotStates();
     if (state.solved.lamp) document.body.classList.add("lamp-lit");
     placeChair(window.Room ? window.Room.getState() : null);
+    // Fetch the close-ups quietly so the first push-in never shows a blank frame.
+    window.setTimeout(() => {
+      const names = ["frame", "shelf", "radio", "poster", "drawer", "clock", "mirror", "safe"];
+      names.push("letter", "gramophone", "chest", "books", "paper", "book", "cloth");
+      for (const name of names) new Image().src = `${ART}close-${name}.webp${VER}`;
+      const loose = ["picture", "drawerfront", "reflection", "safedoor", "handle", "chestlid"];
+      for (const name of loose) new Image().src = `${ART}it-${name}.webp${VER}`;
+    }, 1200);
     if (window.CubeAudio) window.CubeAudio.init();
     initAudioGesture();
     scheduleAmbient();
@@ -2341,7 +2571,10 @@
     }
 
     if (modalOpen) {
-      if (ev.key === "Escape") {
+      if (ev.key === " " && sayQueue.length && ev.target.tagName !== "BUTTON") {
+        ev.preventDefault();
+        nextLine();
+      } else if (ev.key === "Escape") {
         ev.preventDefault();
         closeModal();
       }
@@ -2391,6 +2624,11 @@
   $("#journal-btn")?.addEventListener("click", () => openJournal());
   soundBtn?.addEventListener("click", toggleSound);
   $("#help-btn")?.addEventListener("click", openHelp);
+
+  // Close-ups and monologue happen inside the picture, under the tape.
+  roomView.appendChild(modalRoot);
+  roomView.appendChild(hintToast);
+  hintToast.addEventListener("click", nextLine);
 
   // Build the hotspot layers immediately so returning readers see the room
   // even if they replay the intro. HUD stays hidden until `intro:complete`.

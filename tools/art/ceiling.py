@@ -14,12 +14,12 @@ def build():
     x = A[0]
     while x < A[2]:
         w = min(71, A[2]-x); s.rect(x, A[1], w, A[3]-A[1], rr.choice(["#6b452c", "#5f3c27", "#744c31", "#664029"]), 0, sw=3.5, grain="v", shade=.05, hatch=False, light=False); x += w
-    # two glass tiles let the night in
-    for gx in (392, 1330):
-        s.rect(gx, 250, 200, 220, "#8d5c34", 3, sw=6, grain="h"); s.rect(gx+20, 270, 160, 180, "#1b3a58", 1, sw=5, hatch=False)
-        c = s.clip(f"M{gx+20} 270h160v180h-160z"); s.raw(f'<g clip-path="url(#{c})"><ellipse cx="{gx+120}" cy="330" rx="90" ry="34" fill="#31577a"/>')
-        s.path("".join(f"M{gx+rr.uniform(24,176):.0f} {rr.uniform(272,440):.0f}l{rr.uniform(-5,5):.0f} {rr.uniform(8,22):.0f}" for _ in range(34)), sw=2, st="#c3dcea", op=.6); s.raw("</g>")
-        s.path(f"M{gx+100} 270v180M{gx+20} 360h160", sw=8); s.path(f"M{gx+100} 270v180M{gx+20} 360h160", sw=3, st="#8d5c34")
+    # carved panels between the rafters
+    for gx in (350, 1320):
+        for gy in (214, 640):
+            s.rect(gx, gy, 250, 236, "#4c2e20", 4, sw=6, grain="h", shade=.1); s.rect(gx+18, gy+18, 214, 200, "#5d3a26", 3, sw=4, hatch=False)
+            s.raw(moth(gx+125, gy+116, 1.12, "#b98a35", "#d9b866", .8))
+            for a, b in ((34, 34), (216, 34), (34, 202), (216, 202)): rosette(s, gx+a, gy+b, 15)
     # rafters and cross beam
     for x in (250, 660, 1204, 1614):
         s.cast(x, 150, 56, 780, 18, 0, .5); s.rect(x, 150, 56, 780, "#8d5c34", 3, sw=6, grain="v", shade=.3)
@@ -40,6 +40,6 @@ def build():
     # damp stain, web
     s.raw('<ellipse cx="1490" cy="780" rx="90" ry="60" fill="#1a1010" opacity=".4" filter="url(#soft)"/>')
     s.path("M306 576L420 690M306 576L340 730M306 576L470 630M328 598Q336 630 318 640M356 626Q366 676 330 686M390 660Q392 716 338 722", sw=1.8, st="#c9d2c4", op=.5)
-    s.dark([(960, 541, 560, .8), (492, 360, 300, .7), (1430, 360, 300, .7), (500, 780, 300, .25), (1400, 780, 300, .25)], .78, '#04050e')
-    s.glow(492, 360, 260, "#7fb2dc", .45); s.glow(1430, 360, 260, "#7fb2dc", .45); s.glow(960, 541, 480, "#ffb24d", .22)
+    s.dark([(960, 541, 620, .85), (500, 420, 380, .3), (1430, 420, 380, .3)], .78, "#04050e")
+    s.glow(960, 541, 560, "#ff9a3a", .24)
     return s

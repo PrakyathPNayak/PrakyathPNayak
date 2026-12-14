@@ -368,7 +368,6 @@
           "The study, taken from behind whoever was typing. The lamp is lit. The clock is running.",
         lore: "On the back, in pencil: “the minute before. look at the wall, not at the chair.”",
         use: "The clock in the picture does not agree with the clock on the wall.",
-        photo: true,
       },
       "rune-stone": {
         name: "Glass fuse",

@@ -365,7 +365,7 @@
 
 .art-toast-title {
   margin: 0 0 0.25rem;
-  font-family: "Limelight", "Georgia", serif;
+  font-family: "Metamorphous", "Georgia", serif;
   font-size: clamp(16px, 2.2vw, 22px);
   font-weight: 400;
   color: #e4d6bf;
@@ -387,7 +387,7 @@
 
 .art-toast-hint {
   margin: 0.35rem 0 0;
-  font-family: "Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-family: "Averia Serif Libre", "Comic Sans MS", "Chalkboard SE", cursive;
   font-size: clamp(11px, 1.2vw, 13px);
   color: rgba(242, 232, 201, 0.6);
 }
@@ -407,7 +407,7 @@
     0 12px 30px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: #ecdfc2;
-  font-family: "Special Elite", "Courier New", monospace;
+  font-family: "Courier New", monospace;
   font-size: clamp(14px, 1.5vw, 19px);
   letter-spacing: 0.02em;
   opacity: 0;
@@ -531,7 +531,7 @@
   margin: 0;
   padding: 0.55em 1.1em;
   text-align: center;
-  font-family: "Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-family: "Averia Serif Libre", "Comic Sans MS", "Chalkboard SE", cursive;
   font-size: clamp(14px, 2.2vw, 19px);
   color: #f2e8c9;
   background: rgba(0, 0, 0, 0.62);

@@ -72,7 +72,7 @@ body.locked {
 }
 
 .title-line {
-  font-family: "Limelight", "Georgia", serif;
+  font-family: "Metamorphous", "Georgia", serif;
   color: var(--cream);
   opacity: 0;
   margin: 0.35em 0;
@@ -145,7 +145,7 @@ body.locked {
   bottom: 7%;
   width: 100%;
   text-align: center;
-  font-family: "Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-family: "Averia Serif Libre", "Comic Sans MS", "Chalkboard SE", cursive;
   font-size: clamp(15px, 2.2vw, 22px);
   color: var(--cream);
   opacity: 0;

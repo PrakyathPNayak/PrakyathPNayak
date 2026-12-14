@@ -31,13 +31,13 @@
   padding: 24px;
   background: #0a0a0c;
   color: #e6d8b8;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   text-align: center;
 }
 
 .noscript-card h1 {
   margin: 0;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   color: var(--gold);
 }
@@ -49,7 +49,7 @@
 }
 
 .noscript-kicker {
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -126,14 +126,14 @@
 }
 
 .hud-brand-title {
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-size: clamp(15px, 1.5vw, 21px);
   letter-spacing: 0.08em;
   line-height: 1;
 }
 
 .hud-brand-sub {
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: clamp(8px, 0.8vw, 10px);
   letter-spacing: 0.16em;
   color: rgba(230, 216, 184, 0.55);
@@ -160,7 +160,7 @@
   border: 1px solid rgba(200, 169, 110, 0.26);
   border-radius: 999px;
   cursor: pointer;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -195,7 +195,7 @@
 .hud-btn-small {
   min-width: 42px;
   justify-content: center;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-size: 17px;
   padding: 0;
 }
@@ -244,7 +244,7 @@
 }
 
 .location-kicker {
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -252,7 +252,7 @@
 }
 
 .location-name {
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-size: clamp(15px, 1.7vw, 24px);
   letter-spacing: 0.06em;
 }
@@ -295,7 +295,7 @@
 }
 
 .inventory-kicker {
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 8px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -375,7 +375,7 @@
   color: var(--paper);
   border: 1px solid var(--line);
   border-radius: 5px;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   white-space: nowrap;
   opacity: 0;
@@ -432,7 +432,7 @@
   border: 1px solid rgba(200, 169, 110, 0.28);
   border-radius: 999px;
   color: var(--paper);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: clamp(11px, 1.1vw, 14px);
   line-height: 1.45;
   text-align: center;
@@ -494,7 +494,7 @@
 
 .memory-toast-kicker {
   display: block;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -504,7 +504,7 @@
 
 .memory-toast-title {
   display: block;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-size: clamp(16px, 1.7vw, 22px);
   letter-spacing: 0.03em;
   line-height: 1.1;
@@ -565,7 +565,7 @@
   color: var(--paper);
   border: 1px solid rgba(200, 169, 110, 0.35);
   border-radius: 4px;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: clamp(9px, 0.8vw, 12px);
   letter-spacing: 0.03em;
   white-space: nowrap;
@@ -737,7 +737,7 @@
 }
 
 .project-status {
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: clamp(5px, 0.45vw, 8px);
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -746,7 +746,7 @@
 }
 
 .project-name {
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-size: clamp(9px, 1vw, 15px);
   font-weight: 400;
   line-height: 1.05;
@@ -758,7 +758,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: clamp(6.5px, 0.64vw, 10.5px);
   line-height: 1.18;
   color: #4c3a25;
@@ -766,7 +766,7 @@
 
 .project-stack {
   margin-top: auto;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: clamp(5px, 0.46vw, 8px);
   letter-spacing: 0.05em;
   color: rgba(78, 58, 34, 0.75);
@@ -1241,7 +1241,7 @@ body.lamp-lit .lamp-glow {
 
 .modal-kicker {
   margin: 0 0 0.7rem;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -1250,7 +1250,7 @@ body.lamp-lit .lamp-glow {
 
 .modal-title {
   margin: 0 0 0.55rem;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: clamp(25px, 3.6vw, 42px);
   line-height: 1.02;
@@ -1261,7 +1261,7 @@ body.lamp-lit .lamp-glow {
 
 .modal-subtitle {
   margin: 0 0 1.1rem;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-style: italic;
   font-size: clamp(15px, 1.5vw, 19px);
   color: var(--paper-dim);
@@ -1269,7 +1269,7 @@ body.lamp-lit .lamp-glow {
 
 .modal-text {
   margin: 0 0 1rem;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: clamp(14px, 1.35vw, 17px);
   line-height: 1.68;
   color: #d5cab2;
@@ -1304,7 +1304,7 @@ body.lamp-lit .lamp-glow {
   margin: 1.3rem 0;
   padding: 0.1rem 0 0.1rem 1rem;
   border-left: 2px solid rgba(200, 169, 110, 0.5);
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-style: italic;
   font-size: clamp(14px, 1.4vw, 18px);
   line-height: 1.55;
@@ -1313,7 +1313,7 @@ body.lamp-lit .lamp-glow {
 
 .modal-hint {
   margin: 1rem 0 0;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 11px;
   line-height: 1.55;
   letter-spacing: 0.02em;
@@ -1325,7 +1325,7 @@ body.lamp-lit .lamp-glow {
   padding: 1rem 1.2rem;
   background: rgba(200, 169, 110, 0.06);
   border: 1px dashed rgba(200, 169, 110, 0.3);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: clamp(15px, 1.5vw, 20px);
   color: var(--gold-bright);
   text-align: center;
@@ -1350,7 +1350,7 @@ body.lamp-lit .lamp-glow {
   border: 1px solid var(--gold);
   background: linear-gradient(160deg, #d8bb82, #b08d57);
   color: #241b10;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 12px;
   letter-spacing: 0.05em;
   text-decoration: none;
@@ -1399,7 +1399,7 @@ body.lamp-lit .lamp-glow {
   border-radius: 999px;
   background: rgba(200, 169, 110, 0.05);
   color: var(--paper-dim);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -1427,7 +1427,7 @@ body.lamp-lit .lamp-glow {
 
 .journal-sub {
   margin: 0;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1460,7 +1460,7 @@ body.lamp-lit .lamp-glow {
   border-radius: 3px;
   background: transparent;
   color: rgba(230, 216, 184, 0.55);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1505,7 +1505,7 @@ body.lamp-lit .lamp-glow {
 
 .journal-section-title {
   margin: 1.6rem 0 0.8rem;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: clamp(17px, 1.8vw, 23px);
   color: var(--paper);
@@ -1515,7 +1515,7 @@ body.lamp-lit .lamp-glow {
   margin: 1.1rem 0 0;
   padding-top: 0.8rem;
   border-top: 1px solid rgba(200, 169, 110, 0.14);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   line-height: 1.6;
   color: rgba(230, 216, 184, 0.4);
@@ -1525,7 +1525,7 @@ body.lamp-lit .lamp-glow {
   padding: 3rem 1rem;
   text-align: center;
   color: var(--paper-dim);
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 17px;
   font-style: italic;
   border: 1px dashed rgba(200, 169, 110, 0.2);
@@ -1543,7 +1543,7 @@ body.lamp-lit .lamp-glow {
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid rgba(200, 169, 110, 0.14);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: rgba(230, 216, 184, 0.32);
@@ -1611,7 +1611,7 @@ body.lamp-lit .lamp-glow {
 }
 
 .memory-mark {
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-size: 15px;
   color: var(--gold);
   margin-bottom: 4px;
@@ -1623,7 +1623,7 @@ body.lamp-lit .lamp-glow {
 
 .memory-card h3 {
   margin: 0 0 3px;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: 15px;
   letter-spacing: 0.02em;
@@ -1631,7 +1631,7 @@ body.lamp-lit .lamp-glow {
 
 .memory-card p {
   margin: 0;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 12.5px;
   line-height: 1.45;
   color: rgba(230, 216, 184, 0.62);
@@ -1652,7 +1652,7 @@ body.lamp-lit .lamp-glow {
 
 .clue-card h3 {
   margin: 0 0 4px;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: 16px;
   color: var(--gold-bright);
@@ -1660,7 +1660,7 @@ body.lamp-lit .lamp-glow {
 
 .clue-card p {
   margin: 0;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 14px;
   line-height: 1.55;
   color: #cfc4ab;
@@ -1718,7 +1718,7 @@ body.lamp-lit .lamp-glow {
 
 .archive-year {
   margin: 0;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   letter-spacing: 0.16em;
   color: rgba(200, 169, 110, 0.6);
@@ -1726,7 +1726,7 @@ body.lamp-lit .lamp-glow {
 
 .archive-card h3 {
   margin: 3px 0 2px;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: 15px;
   line-height: 1.15;
@@ -1734,7 +1734,7 @@ body.lamp-lit .lamp-glow {
 
 .archive-issuer {
   margin: 0 0 6px;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   letter-spacing: 0.04em;
   color: rgba(230, 216, 184, 0.42);
@@ -1742,7 +1742,7 @@ body.lamp-lit .lamp-glow {
 
 .archive-note {
   margin: 0;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 12.5px;
   line-height: 1.45;
   color: rgba(230, 216, 184, 0.62);
@@ -1757,7 +1757,7 @@ body.lamp-lit .lamp-glow {
   padding: 0;
   background: none;
   border: 0;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1779,7 +1779,7 @@ body.lamp-lit .lamp-glow {
   margin: 9px 0 0;
   padding-top: 9px;
   border-top: 1px dashed rgba(200, 169, 110, 0.2);
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 12px;
   line-height: 1.5;
   font-style: italic;
@@ -1816,7 +1816,7 @@ body.lamp-lit .lamp-glow {
 
 .timeline-period {
   margin: 0 0 2px;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   letter-spacing: 0.12em;
   color: rgba(200, 169, 110, 0.62);
@@ -1825,21 +1825,21 @@ body.lamp-lit .lamp-glow {
 
 .timeline-item h4 {
   margin: 0 0 2px;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: 16px;
 }
 
 .timeline-place {
   margin: 0;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   color: rgba(230, 216, 184, 0.45);
 }
 
 .timeline-detail {
   margin: 4px 0 0;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 13px;
   line-height: 1.5;
   color: rgba(230, 216, 184, 0.66);
@@ -1852,7 +1852,7 @@ body.lamp-lit .lamp-glow {
 
 .timeline-item li {
   margin-bottom: 3px;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 13px;
   line-height: 1.5;
   color: rgba(230, 216, 184, 0.62);
@@ -1864,7 +1864,7 @@ body.lamp-lit .lamp-glow {
 
 .about-main h3 {
   margin: 0 0 0.5rem;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: 22px;
 }
@@ -1899,13 +1899,13 @@ body.lamp-lit .lamp-glow {
 }
 
 .project-index-item strong {
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: 15px;
 }
 
 .project-index-item span {
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 9px;
   color: rgba(230, 216, 184, 0.5);
   text-align: right;
@@ -1914,7 +1914,7 @@ body.lamp-lit .lamp-glow {
 .journal-list {
   margin: 0;
   padding-left: 18px;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 14px;
   line-height: 1.6;
   color: rgba(230, 216, 184, 0.68);
@@ -1968,7 +1968,7 @@ body.lamp-lit .lamp-glow {
 
 .clock-num {
   position: absolute;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 13px;
   color: #4b3a26;
 }
@@ -2032,7 +2032,7 @@ body.lamp-lit .lamp-glow {
 }
 
 .clock-readout {
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 24px;
   letter-spacing: 0.16em;
   color: var(--gold-bright);
@@ -2052,7 +2052,7 @@ body.lamp-lit .lamp-glow {
   color: var(--paper);
   border: 1px solid rgba(200, 169, 110, 0.28);
   border-radius: 3px;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   cursor: pointer;
   transition:
@@ -2070,7 +2070,7 @@ body.lamp-lit .lamp-glow {
 .puzzle-hint {
   min-height: 1.4em;
   margin: 0;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 11px;
   line-height: 1.5;
   color: rgba(228, 201, 139, 0.68);
@@ -2086,7 +2086,7 @@ body.lamp-lit .lamp-glow {
   border: 1px solid rgba(109, 138, 124, 0.45);
   border-radius: 3px;
   color: #9fd3a5;
-  font-family: "Special Elite", "Comic Neue", monospace;
+  font-family: "Averia Serif Libre", monospace;
   font-size: clamp(24px, 3.4vw, 34px);
   letter-spacing: 0.42em;
   text-indent: 0.42em;
@@ -2107,7 +2107,7 @@ body.lamp-lit .lamp-glow {
   border-radius: 3px;
   background: rgba(200, 169, 110, 0.045);
   color: var(--paper);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 18px;
   cursor: pointer;
   transition:
@@ -2232,7 +2232,7 @@ body.lamp-lit .lamp-glow {
     repeating-linear-gradient(115deg, transparent 0 14px, rgba(255, 255, 255, 0.028) 14px 16px);
   border-radius: 3px;
   color: var(--gold-bright);
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-size: clamp(14px, 2vw, 20px);
   letter-spacing: 0.18em;
   text-align: center;
@@ -2253,7 +2253,7 @@ body.lamp-lit .lamp-glow {
 
 .letter-date {
   margin: 0 0 1rem;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2262,7 +2262,7 @@ body.lamp-lit .lamp-glow {
 
 .letter-line {
   margin: 0 0 0.4rem;
-  font-family: "Special Elite", "Comic Neue", monospace;
+  font-family: "Averia Serif Libre", monospace;
   font-size: clamp(13px, 1.4vw, 16px);
   line-height: 1.55;
   letter-spacing: 0.02em;
@@ -2279,7 +2279,7 @@ body.lamp-lit .lamp-glow {
 
 .letter-sign {
   margin: 1.1rem 0 0;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-style: italic;
   font-size: 18px;
   text-align: right;
@@ -2319,7 +2319,7 @@ body.lamp-lit .lamp-glow {
   border-radius: 50%;
   background: #b08d57;
   color: #2c2112;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 5.5px;
   letter-spacing: 0.04em;
   text-align: center;
@@ -2382,7 +2382,7 @@ body.lamp-lit .lamp-glow {
 }
 
 .transcript {
-  font-family: "Special Elite", "Comic Neue", monospace;
+  font-family: "Averia Serif Libre", monospace;
   font-size: clamp(14px, 1.4vw, 17px);
   color: var(--gold-bright);
   text-align: center;
@@ -2418,7 +2418,7 @@ body.lamp-lit .lamp-glow {
 
 .book-group h3 {
   margin: 0 0 4px;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: 15px;
   color: var(--paper);
@@ -2426,7 +2426,7 @@ body.lamp-lit .lamp-glow {
 
 .book-group p {
   margin: 0;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 13px;
   line-height: 1.5;
   color: rgba(230, 216, 184, 0.62);
@@ -2455,7 +2455,7 @@ body.lamp-lit .lamp-glow {
 
 .help-list li {
   margin-bottom: 8px;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: 15px;
   line-height: 1.55;
   color: rgba(230, 216, 184, 0.72);
@@ -2506,7 +2506,7 @@ body.lamp-lit .lamp-glow {
   border: 1px solid rgba(200, 169, 110, 0.22);
   background: transparent;
   color: rgba(230, 216, 184, 0.45);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.12em;
   cursor: pointer;
@@ -2565,7 +2565,7 @@ body.lamp-lit .lamp-glow {
 
 .ending-line {
   margin: 0 0 0.45em;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-style: italic;
   font-size: clamp(18px, 2.5vw, 28px);
   line-height: 1.4;
@@ -2597,7 +2597,7 @@ body.lamp-lit .lamp-glow {
 
 .ending-kicker {
   margin: 0 0 0.6rem;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -2606,7 +2606,7 @@ body.lamp-lit .lamp-glow {
 
 .ending-message h2 {
   margin: 0 0 1.1rem;
-  font-family: "Limelight", Georgia, serif;
+  font-family: "Metamorphous", Georgia, serif;
   font-weight: 400;
   font-size: clamp(34px, 5vw, 58px);
   letter-spacing: 0.08em;
@@ -2616,7 +2616,7 @@ body.lamp-lit .lamp-glow {
 .ending-body {
   max-width: 620px;
   margin: 0 auto 1rem;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-size: clamp(15px, 1.5vw, 18px);
   line-height: 1.7;
   color: #cbbfa6;
@@ -2624,7 +2624,7 @@ body.lamp-lit .lamp-glow {
 
 .ending-after {
   margin: 0 auto 1.4rem;
-  font-family: "IM Fell English", Georgia, serif;
+  font-family: "Averia Serif Libre", Georgia, serif;
   font-style: italic;
   font-size: clamp(13px, 1.2vw, 15px);
   color: rgba(230, 216, 184, 0.5);
@@ -2643,7 +2643,7 @@ body.lamp-lit .lamp-glow {
   border: 1px solid rgba(200, 169, 110, 0.32);
   border-radius: 999px;
   color: var(--paper-dim);
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.05em;
   text-decoration: none;
@@ -2659,7 +2659,7 @@ body.lamp-lit .lamp-glow {
 
 .ending-secret {
   margin: 1.2rem auto 1.4rem;
-  font-family: "Special Elite", "Comic Neue", cursive;
+  font-family: "Averia Serif Libre", cursive;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: rgba(228, 201, 139, 0.45);

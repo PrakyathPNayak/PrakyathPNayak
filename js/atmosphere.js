@@ -36,13 +36,7 @@
       glass: [],
     },
     3: { needsLamp: true, lamps: [[622, 558, 380, 0.3]], glass: [[198, 158, 234, 292]] },
-    ceiling: {
-      lamps: [],
-      glass: [
-        [414, 272, 156, 176],
-        [1352, 272, 156, 176],
-      ],
-    },
+    ceiling: { lamps: [], glass: [] },
   };
 
   const rand = (a, b) => a + Math.random() * (b - a);
