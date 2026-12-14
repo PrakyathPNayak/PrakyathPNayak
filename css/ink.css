@@ -945,21 +945,18 @@ body:not(.lamp-lit) .safe-ajar {
   top: 6%;
   width: 53%;
   height: 80%;
-  padding: 0 1.4cqw 5cqw 0.4cqw;
-  overflow-y: auto;
+  padding: 0 1.4cqw 0 0.4cqw;
+  overflow: hidden;
   color: #2a1a17;
-  font-size: max(14px, 1.75cqw);
+  font-size: calc(max(14px, 1.75cqw) * var(--hand, 1));
   line-height: 1.4;
   outline: none;
-  scrollbar-width: thin;
-  scrollbar-color: #7a5a3a transparent;
-  mask-image: linear-gradient(#000 90%, transparent);
 }
 
 .sheet h2 {
   margin: 0.2em 0;
   font-family: "IM Fell DW Pica", Georgia, serif;
-  font-size: max(20px, 3.5cqw);
+  font-size: 2em;
   font-weight: 400;
   line-height: 1.1;
 }
@@ -1008,13 +1005,14 @@ body:not(.lamp-lit) .safe-ajar {
   color: #2a1a17;
 }
 
-.pages .journal-sub {
+.pages > .journal-sub.journal-sub {
   position: absolute;
   right: 1%;
   top: 0.6cqw;
   margin: 0;
-  font-size: max(10px, 1.1cqw);
-  color: #6b4a3a;
+  font-size: max(11px, 1.25cqw);
+  opacity: 1;
+  color: #4d3226;
 }
 
 .pages .journal-tabs {
@@ -1047,34 +1045,110 @@ body:not(.lamp-lit) .safe-ajar {
   flex: 1;
   min-height: 0;
   max-height: none;
-  padding: 0 0.6cqw 0 0;
-  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+  font-size: max(13px, 1.48cqw);
+  line-height: 1.34;
+  touch-action: none;
+}
+
+.leaf {
+  height: 100%;
   columns: 2;
   column-gap: 6cqw;
   column-fill: auto;
-  scrollbar-color: #7a5a3a transparent;
-  font-size: max(13px, 1.48cqw);
-  line-height: 1.34;
+  transition: transform 0.5s cubic-bezier(0.4, 0.1, 0.2, 1);
 }
 
-/* Columns would scroll sideways, so long pages flow down in two even halves. */
-.pages .journal-content > * {
-  break-inside: auto;
+.leaf-turn {
+  position: absolute;
+  top: 42%;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.pages .journal-content {
-  column-fill: balance;
-  display: block;
-  columns: auto;
+.leaf-turn[hidden] {
+  display: none;
+}
+
+.leaf-back {
+  left: calc(-5.6cqw - 22px);
+}
+
+.leaf-next {
+  right: calc(-5.6cqw - 22px);
+}
+
+.leaf-turn svg {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: #eadfbd;
+  stroke: var(--ink-line);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.leaf-turn:hover svg,
+.leaf-turn:focus-visible svg {
+  fill: var(--lamp);
 }
 
 .pages .clue-list,
 .pages .memory-grid,
-.pages .archive-grid,
-.pages .timeline {
+.pages .about-grid,
+.pages .project-index {
   display: block;
-  columns: 2;
-  column-gap: 6cqw;
+}
+
+.pages .archive-detail {
+  margin: 0.3em 0 0;
+  padding-left: 1.1em;
+}
+
+.pages :is(.archive-detail, .journal-list, .project-index-item) {
+  font-family: inherit;
+  font-size: 1em;
+  font-style: normal;
+  color: #2a1a17;
+}
+
+.pages .memory-card,
+.pages .memory-card.secret {
+  background: none;
+}
+
+.pages .project-index-item {
+  margin-bottom: 0.5cqw;
+}
+
+.pages :is(.modal-whisper, .journal-section-title) {
+  margin: 0.5em 0 0.3em;
+}
+
+.pages .archive-read {
+  color: #2a1a17;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pages .journal-section-title {
+  break-after: avoid;
+}
+
+.pages .journal-list {
+  break-inside: avoid;
+}
+
+.pages .archive-detail[hidden] {
+  display: none;
 }
 
 .pages .clue-card,
@@ -1097,7 +1171,7 @@ body:not(.lamp-lit) .safe-ajar {
   display: none;
 }
 
-.pages :is(h3, h4, p, li, strong, span, blockquote, a, .archive-read) {
+.pages :is(p, li, ul, strong, span, blockquote, a) {
   color: #2a1a17;
   font-size: inherit;
   letter-spacing: 0;
@@ -1116,16 +1190,6 @@ body:not(.lamp-lit) .safe-ajar {
   opacity: 0.45;
 }
 
-.pages .about-grid {
-  display: block;
-  columns: 2;
-  column-gap: 6cqw;
-}
-
-.pages .about-grid .timeline {
-  columns: auto;
-}
-
 .pages .tag-link {
   margin-right: 0.8em;
   padding: 0;
@@ -1141,6 +1205,7 @@ body:not(.lamp-lit) .safe-ajar {
 
 .pages .project-index-item {
   display: block;
+  padding: 0;
   cursor: pointer;
   width: 100%;
   text-align: left;
@@ -1179,7 +1244,7 @@ body:not(.lamp-lit) .safe-ajar {
   border: 0;
 }
 
-.pages .journal-foot span {
+.pages .journal-foot > span {
   font-size: max(10px, 1cqw);
   color: #6b4a3a;
 }

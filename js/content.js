@@ -27,7 +27,7 @@
       tagline: "A mind, archived as a room.",
       location: "Bengaluru, India",
       degree: "B.Tech Computer Science, PES University",
-      cgpa: "9.00 / 10.00",
+      cgpa: "9.04 / 10.00",
       bio: "I build things close to the metal and close to the picture: Rust engines for images and soft bodies, reinforcement learning for a walking robot, WebRTC systems for hands across distances. This site is my archive, disguised as a room with four walls and one missing memory.",
       grewUp: "Hiriadka, Udupi",
       email: "prakyathnayakp@gmail.com",
@@ -150,146 +150,60 @@
       },
     ],
 
-    experience: [
-      {
-        role: "Intern, VRDistributed",
-        org: "Center for Innovation and Entrepreneurship (CIE)",
-        place: "Bengaluru",
-        period: "June 2025 to July 2025",
-        points: [
-          "Architected a low-latency remote desktop system bridging C++ (Raylib) graphics with a Go orchestration backend.",
-          "Implemented secure, hand-controlled video streaming over WebRTC with RSA-AES encryption.",
-        ],
-      },
-      {
-        role: "Teaching Assistant, Python",
-        org: "PES University",
-        place: "Bengaluru",
-        period: "Sept 2025 to Dec 2025",
-        points: [
-          "Facilitated practical lab sessions and debugging for undergraduate students.",
-          "Revised curriculum and lab materials with faculty.",
-        ],
-      },
-      {
-        role: "Co-head, Logistics",
-        org: "The Amateur Manager and Scientist (TAMS)",
-        place: "Bengaluru",
-        period: "Feb 2024 to Aug 2024",
-        points: [
-          "Led a core team of 7 and a budget of ₹10 lakh+ for a nationwide event with 5,000+ participants.",
-          "Reached 100+ educational institutions through a targeted outreach campaign.",
-        ],
-      },
-    ],
-
-    education: [
-      {
-        school: "PES University",
-        degree: "B.Tech Computer Science",
-        place: "Ring Road Campus, Bengaluru",
-        period: "Aug 2023 to June 2027",
-        detail: "CGPA 9.00 / 10.00",
-        notes: "DSA · OS · Software Engineering · Web Technologies · Networks · Data Science · ML",
-      },
-      {
-        school: "KPS Hiriadka",
-        degree: "Higher Secondary, Science (PCM)",
-        place: "Hiriadka, Udupi",
-        period: "June 2021 to June 2023",
-        detail: "96.67% · SSLC 96.68%",
-        notes: "Where the first drawings and the first circuits happened.",
-      },
-    ],
-
+    /* Documents: the resume, one file per entry. */
     archive: [
       {
-        id: "alison-r",
-        title: "R Programming for Data Science",
-        issuer: "Alison",
-        year: "2024",
-        note: "Advanced certificate. A language for making data confess.",
-        detail:
-          "The final exercise was to make a plot confess. I named the dataframe after my hostel room.",
+        id: "skaas",
+        title: "Software Engineering Intern",
+        issuer: "SKaaS (Skill as a Service), Bangalore",
+        period: "June 2026 to July 2026",
+        note: "A pipeline for data that did not want to agree.",
+        points: [
+          "Architected a high-throughput data pipeline unifying heterogeneous datasets via automated scrapers.",
+          "Implemented HNSW vector indexing with multi-stage re-ranking, scaling semantic search to millions of records through REST microservices.",
+        ],
       },
       {
-        id: "hackerrank-ps",
-        title: "Problem Solving (Basic)",
-        issuer: "HackerRank",
-        year: "2024",
-        note: "A small brass badge for thinking in edge cases.",
-        detail:
-          "Two stars. I remember the edge case that finally passed: an empty list is still a list.",
+        id: "pes-ta",
+        title: "Teaching Assistant, Python and Systems Programming",
+        issuer: "PES University, Bangalore",
+        period: "Sept 2025 to Dec 2025",
+        note: "Other people's bugs, patiently.",
+        points: [
+          "Facilitated practical lab sessions for undergraduates, with guidance on Python and debugging strategies.",
+          "Worked with faculty to revise curriculum materials.",
+        ],
       },
       {
         id: "cie-intern",
-        title: "CIE Internship Offer",
-        issuer: "PES University, CIE",
-        year: "2025",
+        title: "Software Engineering Intern",
+        issuer: "Center for Innovation and Entrepreneurship (CIE), Bangalore",
+        period: "June 2025 to July 2025",
         note: "The summer VRDistributed came alive.",
-        detail:
-          "Six weeks, one headset, a VR room that only worked when nobody watched it. Nikhil kept the build alive.",
+        points: [
+          "Architected a low-latency remote rendering system in C++ with a Go orchestration layer: sub-100ms frame delivery, custom RPC over WebSockets.",
+          "Built encrypted peer-to-peer streaming with hand-gesture controls, using Linux system calls for frame capture and I/O.",
+          "Secured video over WebRTC with RSA-AES, designed for fault tolerance and cross-node failover.",
+        ],
       },
       {
-        id: "gate-2026",
-        title: "GATE 2026: Computer Science",
-        issuer: "IIT Madras / GOAPS",
-        year: "2026",
-        note: "Application archived. A door marked with an exam number.",
-        detail:
-          "The application photograph was taken in a hurry. The exam number is a door I have not opened yet.",
+        id: "pes-degree",
+        title: "B.Tech in Computer Science",
+        issuer: "PES University, Bangalore",
+        period: "Aug 2023 to June 2027",
+        note: "CGPA 9.04.",
+        points: [
+          "Operating Systems, DSA, Cloud Computing, Computer Networks, Software Engineering.",
+          "Machine Learning, Generative AI and its Applications, Virtual and Augmented Reality.",
+        ],
       },
       {
-        id: "pes-admission",
-        title: "PES University Admission",
-        issuer: "PES University",
-        year: "2023",
-        note: "B.Tech Computer Science, Ring Road Campus.",
-        detail:
-          "The letter arrived before the monsoon. Ring Road, first floor, a whiteboard with too many arrows.",
-      },
-      {
-        id: "kct-receipt",
-        title: "KCET Fees Receipt",
-        issuer: "Karnataka Examinations Authority",
-        year: "2023",
-        note: "A receipt from the gate. Nothing on it adds up to the number you need.",
-        detail:
-          "The receipt was folded in thirds. I have looked at it twice, and the total is different each time.",
-        secret: true,
-      },
-      {
-        id: "grade-cards",
-        title: "PES Grade Cards, Semesters 1 to 4",
-        issuer: "PES University",
-        year: "2024 to 2025",
-        note: "Nine point zero, kept across semesters.",
-        detail: "Semester 4 was the hard one. The 9.00 is an average, not a promise.",
-      },
-      {
-        id: "pu-marks",
-        title: "Pre-University Marksheet",
-        issuer: "Karnataka School Examination Board",
-        year: "2023",
-        note: "96.67%. The last door before the degree.",
-        detail: "The physics paper felt like a locked room. The marksheet was the key.",
-      },
-      {
-        id: "sslc-marks",
-        title: "SSLC Marksheet",
-        issuer: "Karnataka Secondary Education Board",
-        year: "2021",
-        note: "96.68%. The first room, already lit.",
-        detail: "The first board exam. I wrote my name, then the answers, then waited a month.",
-      },
-      {
-        id: "vkss",
-        title: "Vishwa Konkani Student Scholarship",
-        issuer: "Recommendation archive",
-        year: "2025",
-        note: "A letter written on your behalf. Some doors are opened by other people.",
-        detail:
-          "Someone wrote a letter on my behalf. I keep it with the certificates I did not earn alone.",
+        id: "kps",
+        title: "Higher Secondary (PU) in Science",
+        issuer: "KPS Hiriadka, Udupi",
+        period: "June 2021 to June 2023",
+        note: "The first room, already lit.",
+        points: ["Higher Secondary: 96.67%.", "SSLC: 96.68%."],
       },
     ],
 

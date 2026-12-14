@@ -541,7 +541,7 @@
     // It never moves while it is being watched: only between one look and the next.
     chairEl.classList.toggle("here", here);
     if (!here) return;
-    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261215-2`;
+    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261215-3`;
     if (chairEl.getAttribute("src") !== src) chairEl.src = src;
     chairEl.style.left = `${spot.left}%`;
     chairEl.style.bottom = `${spot.bottom}%`;
@@ -571,7 +571,7 @@
 
     const dark = document.createElement("img");
     dark.className = "study-dark";
-    dark.src = "images/wall-study-dark.webp?v=20261215-2";
+    dark.src = "images/wall-study-dark.webp?v=20261215-3";
     dark.alt = "";
     dark.draggable = false;
     scene.insertBefore(dark, $("#atmosphere"));
@@ -819,7 +819,7 @@
    * No windows. The camera pushes in on the thing itself, and the thing is
    * worked by hand. Positions are in the art's 1920x1080 space. */
   const ART = "images/";
-  const VER = "?v=20261215-2";
+  const VER = "?v=20261215-3";
   const ITEM_ART = {
     matchbox: "matchbox",
     "brass-key": "key",
@@ -899,7 +899,7 @@
     el.style.visibility = "hidden";
     const card = el.closest(".modal-card");
     if (card) card.focus({ preventScroll: true });
-    sfx("key");
+    sfx(id === "brass-key" ? "key" : id === "old-photo" ? "paper" : "take");
     addItem(id); // saved at once, so leaving early can never lose the object
     const slot = inventoryEl.lastElementChild;
     if (slot) slot.style.opacity = "0";
@@ -944,7 +944,7 @@
         };
         picture.addEventListener("click", () => {
           const opened = picture.classList.toggle("open");
-          sfx("creak");
+          sfx("frame");
           if (opened && !state.solved.frame)
             say(["Someone has been using this wall to keep secrets."]);
         });
@@ -1023,7 +1023,7 @@
           d.addEventListener("click", () => {
             sfx("tick");
             if (state.solved.radio) {
-              sfx("whisper");
+              sfx("broadcast");
               say(broadcast);
             } else say(["Nothing. It has no fuse."]);
           }),
@@ -1042,7 +1042,11 @@
             card.classList.add("on");
             sfx("lock");
             window.setTimeout(() => sfx("glitch"), 350);
-            window.setTimeout(() => card.isConnected && say(broadcast), 1500);
+            window.setTimeout(() => {
+              if (!card.isConnected) return;
+              sfx("broadcast");
+              say(broadcast);
+            }, 1900);
           });
           grantMemory("radio");
           unlockClue("radio");
@@ -1104,7 +1108,7 @@
           if (other >= 0) jarAt[other] = from;
           jarAt[i] = place;
           settle();
-          sfx("creak");
+          sfx("jar");
           if (!found && !jarAt.includes(2)) {
             found = true;
             say(["There was something behind that one."]);
@@ -1221,7 +1225,7 @@
           useItem("brass-key", front, () => {
             sfx("lock");
             window.setTimeout(() => {
-              sfx("creak");
+              sfx("drawer");
               front.classList.add("open");
               if (card.isConnected)
                 say(["Half a tape reel. Broken on purpose, by somebody in a hurry."]);
@@ -1490,7 +1494,7 @@
           grip.classList.add("turned");
           refreshHotspotStates();
           window.setTimeout(() => {
-            sfx("creak");
+            sfx("door");
             door.classList.add("open");
             if (card.isConnected) say(["The wall lets go of it.", "Behind me, wood creaks."]);
           }, 620);
@@ -1535,7 +1539,7 @@
           photo.addEventListener("click", () => {
             state.solved.typewriter = true;
             saveState();
-            sfx("paper");
+
             pickUp(photo, "old-photo", () =>
               say(["This room, from behind whoever was typing.", "I should look at it properly."]),
             );
@@ -1549,14 +1553,14 @@
           if (state.memories.includes("sentence")) return;
           grantMemory("sentence");
           unlockClue("last-word");
-          sfx("paper");
+          sfx("carriage");
           say(["The carriage goes back by itself."]);
         };
         const check = () => {
           if (!blank.readOnly && /can['\u2018\u2019]?t\.?$/i.test(blank.value.trim())) finish();
         };
         blank.addEventListener("input", () => {
-          sfx("tick");
+          sfx("type");
           check();
         });
         $(".typed", card).addEventListener("click", () => blank.focus({ preventScroll: true }));
@@ -1583,7 +1587,7 @@
               ev.key === "Backspace"
                 ? blank.value.slice(0, -1)
                 : (blank.value + ev.key).slice(0, 12);
-            sfx("tick");
+            sfx("type");
             check();
           }
         };
@@ -1745,7 +1749,7 @@
         lid.addEventListener("click", () => {
           if (lid.classList.contains("open")) return;
           lid.classList.add("open");
-          sfx("creak");
+          sfx("lid");
           say(
             state.solved.chest
               ? ["Rewound. I could watch it again."]
@@ -1790,7 +1794,7 @@
             load();
             return;
           }
-          sfx("lock");
+          sfx("motor");
           card.classList.add("playing");
           say(["It has been waiting since 1986 to see how this ends."]);
           window.setTimeout(startEnding, reduced ? 300 : 3200);
@@ -1869,11 +1873,14 @@
 
   /* ---------------------------------------------------------------- journal */
 
+  // Older saves may remember files that are no longer kept here.
+  const filesRead = () => C.archive.filter((a) => state.viewedArchive.includes(a.id)).length;
+
   function markArchiveRead(id) {
     if (!id || state.viewedArchive.includes(id)) return;
     state.viewedArchive.push(id);
     saveState();
-    if (state.viewedArchive.length >= C.archive.length && !state.memories.includes("archivist")) {
+    if (filesRead() >= C.archive.length && !state.memories.includes("archivist")) {
       grantMemory("archivist");
       unlockClue("archivist");
     }
@@ -1902,6 +1909,8 @@
             .join("")}
         </nav>
         <div class="journal-content" id="journal-content"></div>
+        <button type="button" class="leaf-turn leaf-back" aria-label="Turn back a page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12L19 2v20z"/></svg></button>
+        <button type="button" class="leaf-turn leaf-next" aria-label="Turn the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12L5 2v20z"/></svg></button>
         <div class="journal-foot">
           <span>progress is kept in this browser</span>
           <button type="button" class="link-btn" id="journal-reset">burn the notebook</button>
@@ -1909,10 +1918,65 @@
       `,
       onMount(card) {
         const content = $("#journal-content", card);
+        // Nothing scrolls. Text runs on through columns the size of a page, and
+        // turning a leaf moves along by one open spread.
+        const back = $(".leaf-back", card);
+        const next = $(".leaf-next", card);
+        let spread = 0;
+        let spreads = 1;
+        const lay = () => {
+          const leaf = $(".leaf", content);
+          if (!leaf) return;
+          const gap = parseFloat(getComputedStyle(leaf).columnGap) || 0;
+          const step = leaf.clientWidth + gap;
+          spreads = Math.max(1, Math.ceil((leaf.scrollWidth + gap - 4) / step));
+          spread = Math.min(spread, spreads - 1);
+          leaf.style.transform = `translateX(${-spread * step}px)`;
+          back.hidden = spread === 0;
+          next.hidden = spread >= spreads - 1;
+          content.dataset.spread = `${spread + 1}/${spreads}`;
+        };
+        const turn = (d) => {
+          const to = Math.max(0, Math.min(spreads - 1, spread + d));
+          if (to === spread) return;
+          spread = to;
+          sfx("page");
+          lay();
+        };
+        back.addEventListener("click", () => turn(-1));
+        next.addEventListener("click", () => turn(1));
+        card.addEventListener("keydown", (ev) => {
+          const d = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[ev.key];
+          if (!d) return;
+          ev.preventDefault();
+          turn(d);
+        });
+        // Tabbing to something on another page turns to that page.
+        content.addEventListener("focusin", (ev) => {
+          content.scrollLeft = 0;
+          const leaf = $(".leaf", content);
+          const x = ev.target.getBoundingClientRect().left - leaf.getBoundingClientRect().left;
+          const gap = parseFloat(getComputedStyle(leaf).columnGap) || 0;
+          const to = Math.floor((x + 2) / (leaf.clientWidth + gap));
+          if (to !== spread) {
+            spread = to;
+            lay();
+          }
+        });
+        let swipe = null;
+        content.addEventListener("pointerdown", (ev) => (swipe = ev.clientX));
+        content.addEventListener("pointerup", (ev) => {
+          if (swipe !== null && Math.abs(ev.clientX - swipe) > 50)
+            turn(ev.clientX < swipe ? 1 : -1);
+          swipe = null;
+        });
+        if (window.ResizeObserver) new ResizeObserver(lay).observe(content);
+        if (document.fonts) document.fonts.ready.then(lay);
         const render = (which) => {
           if (!content) return;
-          content.innerHTML = journalTabHTML(which);
-          content.scrollTop = 0;
+          content.innerHTML = `<div class="leaf">${journalTabHTML(which)}</div>`;
+          spread = 0;
+          lay();
           $$(".journal-tab", card).forEach((btn) => {
             const active = btn.dataset.journalTab === which;
             btn.classList.toggle("active", active);
@@ -1936,11 +2000,12 @@
               cardEl.classList.toggle("open", opening);
               btn.textContent = opening ? "close the file ↑" : "read the back →";
               btn.setAttribute("aria-expanded", String(opening));
+              lay();
               if (!opening) return;
               sfx("paper");
               markArchiveRead(btn.dataset.archiveRead);
               const countEl = content.querySelector(".archive-read-count");
-              if (countEl) countEl.textContent = String(state.viewedArchive.length);
+              if (countEl) countEl.textContent = String(filesRead());
               const complete = content.querySelector(".archive-complete");
               if (complete && state.memories.includes("archivist")) complete.hidden = false;
               const sub = $(".journal-sub", card);
@@ -2001,38 +2066,21 @@
     }
     if (which === "archive") {
       return `
-        <p class="journal-note archive-read-line">Files opened: <span class="archive-read-count">${state.viewedArchive.length}</span> of ${C.archive.length}</p>
-        <div class="archive-grid">
-          ${C.archive
-            .map(
-              (a) => `
-              <article class="archive-card ${a.secret ? "archive-secret" : ""}">
-                <p class="archive-year">${a.year}</p>
-                <h3>${a.title}</h3>
-                <p class="archive-issuer">${a.issuer}</p>
-                <p class="archive-note">${a.note}</p>
-                <button type="button" class="archive-read" data-archive-read="${a.id}" aria-expanded="false" aria-controls="archive-detail-${a.id}" aria-label="Read the back of ${a.title}">read the back →</button>
-                <p class="archive-detail" id="archive-detail-${a.id}" hidden>${a.detail || ""}</p>
-              </article>`,
-            )
-            .join("")}
-        </div>
-        <p class="journal-note archive-complete" ${state.viewedArchive.length >= C.archive.length ? "" : "hidden"}>Every file has been opened. The archive remembers its keeper.</p>
-        <h3 class="journal-section-title">Education</h3>
-        <div class="timeline">
-          ${C.education
-            .map(
-              (e) => `
-              <article class="timeline-item">
-                <p class="timeline-period">${e.period}</p>
-                <h4>${e.school}, ${e.degree}</h4>
-                <p class="timeline-place">${e.place}</p>
-                <p class="timeline-detail">${e.detail} · ${e.notes}</p>
-              </article>`,
-            )
-            .join("")}
-        </div>
-        <p class="journal-note">Physical documents stay sealed. This archive is the index.</p>
+        <p class="journal-note archive-read-line">Files opened: <span class="archive-read-count">${filesRead()}</span> of ${C.archive.length}</p>
+        ${C.archive
+          .map(
+            (a) => `
+            <article class="archive-card">
+              <p class="archive-year">${a.period}</p>
+              <h3>${a.title}</h3>
+              <p class="archive-issuer">${a.issuer}</p>
+              <p class="archive-note">${a.note}</p>
+              <button type="button" class="archive-read" data-archive-read="${a.id}" aria-expanded="false" aria-controls="archive-detail-${a.id}" aria-label="Read the back of ${a.title}">read the back →</button>
+              <ul class="archive-detail" id="archive-detail-${a.id}" hidden>${a.points.map((x) => `<li>${x}</li>`).join("")}</ul>
+            </article>`,
+          )
+          .join("")}
+        <p class="journal-note archive-complete" ${filesRead() >= C.archive.length ? "" : "hidden"}>Every file has been opened. The archive remembers its keeper.</p>
       `;
     }
     if (which === "about") {
@@ -2050,20 +2098,6 @@
                   `<a class="tag tag-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`,
               )
               .join("")}</div>
-            <h3 class="journal-section-title">Experience</h3>
-            <div class="timeline">
-              ${C.experience
-                .map(
-                  (x) => `
-                  <article class="timeline-item">
-                    <p class="timeline-period">${x.period}</p>
-                    <h4>${x.role}</h4>
-                    <p class="timeline-place">${x.org} · ${x.place}</p>
-                    <ul>${x.points.map((p) => `<li>${p}</li>`).join("")}</ul>
-                  </article>`,
-                )
-                .join("")}
-            </div>
             <h3 class="journal-section-title">Every project is a door</h3>
             <div class="project-index">
               ${C.projects
@@ -2232,11 +2266,29 @@
         }
       });
       if (onMount) onMount(card);
+      fitSheet(card);
       if (!card.contains(document.activeElement)) {
         const focusTarget = closeBtn || card.querySelector("button, a[href]");
         if (focusTarget) focusTarget.focus({ preventScroll: true });
       }
     }
+  }
+
+  // A sheet of paper does not scroll. The hand gets smaller instead.
+  function fitSheet(card) {
+    const sheet = $(".sheet", card);
+    if (!sheet) return;
+    const fit = () => {
+      let size = 1;
+      sheet.style.setProperty("--hand", size);
+      while (sheet.scrollHeight > sheet.clientHeight + 1 && size > 0.6) {
+        size -= 0.04;
+        sheet.style.setProperty("--hand", size.toFixed(2));
+      }
+    };
+    fit();
+    if (document.fonts) document.fonts.ready.then(fit);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(card);
   }
 
   function pauseMemoryToasts() {
@@ -2397,6 +2449,14 @@
 
   function refreshHotspotStates() {
     updateTape();
+    if (window.CubeAudio) {
+      const steps = CHAIR_STEPS.filter((k) => state.solved[k]).length;
+      window.CubeAudio.setMood({
+        tension: state.solved.chest ? 0 : steps / CHAIR_STEPS.length,
+        dark: !state.solved.lamp,
+        over: !!state.endingSeen,
+      });
+    }
     for (const thing of LOOSE) if (thing.el) thing.el.hidden = !!thing.gone();
     const ajar = $(".safe-ajar");
     if (ajar) ajar.classList.toggle("show", !!state.solved.safe);
@@ -2564,8 +2624,6 @@
   /* ------------------------------------------------------------------- boot */
 
   const LOOSE = [
-    { layer: 1, art: "key", at: [352, 846, 40, 68], turn: -58, gone: () => state.solved.frame },
-    { layer: 1, art: "matchbox", at: [1556, 398, 56, 41], turn: 0, gone: () => state.solved.shelf },
     {
       layer: 3,
       art: "photo",
