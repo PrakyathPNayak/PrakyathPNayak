@@ -633,3 +633,20 @@
 .arrow-down {
   bottom: clamp(8px, 1.6vw, 22px);
 }
+
+/* flat ink: no soft drop shadows on doors, hard ink outline on gallery frames */
+.door img,
+.door:hover img {
+  filter: none;
+}
+
+.door:hover img {
+  filter: brightness(1.08);
+}
+
+.frame-housing {
+  background: #7a4a2e;
+  border: 5px solid #231e1a;
+  border-radius: 4px;
+  box-shadow: none;
+}

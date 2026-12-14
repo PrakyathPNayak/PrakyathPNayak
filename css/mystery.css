@@ -2954,3 +2954,53 @@ body.ending-open {
   bottom: 50%;
   transform: translateY(50%);
 }
+
+/* ---------- flat-ink style: close-ups, cards, toasts ---------- */
+
+.modal-card {
+  background: #e8d9a8;
+  color: #231e1a;
+  border: 6px solid #231e1a;
+  border-radius: 18px;
+  box-shadow: 0 0 0 100vmax rgba(10, 7, 4, 0.55);
+}
+
+.modal-card::before {
+  display: none;
+}
+
+.modal-card .modal-kicker,
+.modal-card .modal-title,
+.modal-card .modal-subtitle,
+.modal-card .modal-text,
+.modal-card .modal-hint,
+.modal-card .modal-whisper,
+.modal-card .modal-quote {
+  color: #231e1a;
+}
+
+.project-card {
+  background: #f1e6c8;
+  border: 4px solid #231e1a;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.hint-toast,
+.memory-toast {
+  background: #e8d9a8;
+  color: #231e1a;
+  border: 4px solid #231e1a;
+  border-radius: 12px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.wall-clock-solved {
+  filter: none;
+}
+
+.ceiling-fan-visual {
+  filter: none;
+}
