@@ -200,6 +200,50 @@
     lfo.connect(lfoGain);
     lfoGain.connect(lowGain.gain);
 
+    // steady rain on a tiled roof
+    const rainBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+    const rd = rainBuf.getChannelData(0);
+    for (let i = 0; i < rd.length; i++) {
+      rd[i] = (Math.random() * 2 - 1) * (Math.random() < 0.0012 ? 1 : 0.34);
+    }
+    const rain = ctx.createBufferSource();
+    rain.buffer = rainBuf;
+    rain.loop = true;
+    const rainBand = ctx.createBiquadFilter();
+    rainBand.type = "bandpass";
+    rainBand.frequency.value = 2300;
+    rainBand.Q.value = 0.35;
+    const rainGain = ctx.createGain();
+    rainGain.gain.value = 0.026;
+    rain.connect(rainBand);
+    rainBand.connect(rainGain);
+    rainGain.connect(group);
+
+    // analogue synth bed: three slightly detuned saws behind a slow filter
+    const pad = ctx.createBiquadFilter();
+    pad.type = "lowpass";
+    pad.frequency.value = 190;
+    pad.Q.value = 5;
+    const padGain = ctx.createGain();
+    padGain.gain.value = 0.017;
+    const saws = [55, 55.35, 65.6].map((f) => {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      o.connect(pad);
+      return o;
+    });
+    pad.connect(padGain);
+    padGain.connect(group);
+    const sweep = ctx.createOscillator();
+    sweep.frequency.value = 0.031;
+    const sweepGain = ctx.createGain();
+    sweepGain.gain.value = 95;
+    sweep.connect(sweepGain);
+    sweepGain.connect(pad.frequency);
+    const extra = [rain, sweep, ...saws];
+    extra.forEach((n) => n.start());
+
     group.connect(S.dry);
     const wetG = ctx.createGain();
     wetG.gain.value = 0.5;
@@ -212,7 +256,7 @@
     lfo.start();
     group.gain.setTargetAtTime(0.9, ctx.currentTime, 2.5);
 
-    S.ambient = { group, low, low2, wind, lfo };
+    S.ambient = { group, low, low2, wind, lfo, extra };
   }
 
   function ambientStop() {
@@ -225,6 +269,7 @@
         a.low2.stop();
         a.wind.stop();
         a.lfo.stop();
+        a.extra.forEach((n) => n.stop());
       } catch {
         /* already stopped */
       }
@@ -288,6 +333,21 @@
       noise(0.1, 220, 1.2, 0.04);
       tone(58, 0.24, "sine", 0.06, 0.34);
       noise(0.1, 200, 1.2, 0.035, 0.34);
+    },
+    thunder() {
+      noise(3.6, 170, 0.3, 0.16, 0, "lowpass");
+      noise(1.3, 420, 0.4, 0.05, 0.05, "lowpass");
+      tone(44, 2.8, "sine", 0.07, 0.1, 27);
+    },
+    creak() {
+      tone(176, 0.5, "sawtooth", 0.012, 0, 128);
+      tone(231, 0.34, "sawtooth", 0.009, 0.3, 190);
+      noise(0.5, 640, 9, 0.03, 0.05);
+    },
+    dread() {
+      [49, 51.9, 73.4].forEach((f) => tone(f, 4.5, "sawtooth", 0.02, 0, f * 0.94));
+      noise(3, 900, 5, 0.02, 0.3);
+      tone(176, 0.5, "sawtooth", 0.012, 0.2, 128);
     },
     shard() {
       tone(880, 0.5, "sine", 0.025);

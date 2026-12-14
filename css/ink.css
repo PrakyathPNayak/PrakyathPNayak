@@ -101,11 +101,8 @@
 .frame-drawing-1 .frame-housing,
 .frame-drawing-5 .frame-housing,
 .frame-video .frame-housing {
-  background: repeating-linear-gradient(
-      128deg,
-      rgba(13, 11, 26, 0.34) 0 1.5px,
-      transparent 1.5px 6px
-    ),
+  background:
+    repeating-linear-gradient(128deg, rgba(13, 11, 26, 0.34) 0 1.5px, transparent 1.5px 6px),
     linear-gradient(145deg, #8a5a36, #5b3622 55%, #3c2318);
   border: 3px solid var(--ink-line);
   border-radius: 3px;
@@ -331,6 +328,218 @@
     0 30px 80px #000;
 }
 
+.count-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 1.2rem 0;
+  padding: 18px;
+  list-style: none;
+  background: #cdb988;
+  border: 3px solid var(--ink-line);
+}
+
+.count-row svg {
+  display: block;
+  width: 100%;
+  max-height: 84px;
+  fill: none;
+  stroke: #2a1a12;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.count-box {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 10px auto 0;
+  border: 2.5px solid #2a1a12;
+}
+
+.photo-evidence {
+  margin: 0 auto 1.2rem;
+  max-width: 440px;
+  padding: 12px 12px 34px;
+  background: #d9cda9;
+  border: 2px solid var(--ink-line);
+  transform: rotate(-1.4deg);
+}
+
+.photo-evidence svg {
+  display: block;
+  width: 100%;
+}
+
+.shard-art svg,
+.cube-art svg,
+.rune-art svg,
+.shard-pair svg {
+  stroke-width: 1;
+}
+
+.modal-kicker,
+.modal-hint,
+.puzzle-hint,
+.letter-date,
+.ending-kicker,
+.ending-secret {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.modal-hint {
+  letter-spacing: 0.02em;
+  color: #e4c98b;
+}
+
+.ending {
+  overflow-y: auto;
+}
+
+.ending-cube {
+  width: clamp(48px, 9vh, 90px);
+  height: clamp(48px, 9vh, 90px);
+  margin-bottom: 1.6vh;
+}
+
+.ending-line {
+  margin: 0.5vh 0;
+  font-size: clamp(15px, 2.7vh, 25px);
+}
+
+.ending-message h2 {
+  margin: 1vh 0;
+  font-size: clamp(26px, 5.4vh, 52px);
+}
+
+.ending-kicker {
+  margin-top: 2vh;
+}
+
+/* ---------- the dark study, and the chair ---------- */
+
+/* The lamplight is painted into the scene now. */
+.lamp-glow {
+  display: none;
+}
+
+.wall-clock-solved {
+  filter: none;
+}
+
+.study-dark,
+.extra-chair {
+  position: absolute;
+  pointer-events: none;
+}
+
+.study-dark {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  opacity: 1;
+  transition: opacity 1.6s ease;
+}
+
+[data-room="3"] .study-dark {
+  display: block;
+}
+
+.lamp-lit .study-dark {
+  opacity: 0;
+}
+
+body:not(.lamp-lit) .wall-clock-solved {
+  opacity: 0;
+}
+
+.extra-chair {
+  z-index: 3;
+  width: auto;
+  display: none;
+  transform: translateX(-50%);
+  filter: brightness(0.58) saturate(0.8);
+}
+
+.extra-chair.here {
+  display: block;
+}
+
+body:not(.lamp-lit) [data-room="3"] .extra-chair {
+  filter: brightness(0.22);
+}
+
+/* ---------- the tape ---------- */
+
+.tape {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  background: repeating-linear-gradient(rgba(0, 0, 0, 0.17) 0 1px, transparent 1px 3px);
+}
+
+.tape-osd {
+  position: absolute;
+  bottom: 4.5%;
+  font-family: VT323, "Courier New", monospace;
+  font-size: clamp(13px, 1.75vw, 27px);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #e8e6d8;
+  opacity: 0.62;
+  text-shadow:
+    -1.5px 0 rgba(255, 40, 60, 0.75),
+    1.5px 0 rgba(40, 190, 255, 0.65);
+}
+
+.tape-osd b {
+  font-weight: 400;
+  color: #ff5a4c;
+}
+
+.tape-left {
+  left: 5%;
+}
+
+.tape-right {
+  right: 5%;
+}
+
+.tape-tracking {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12%;
+  height: 9%;
+  background: repeating-linear-gradient(
+    rgba(235, 240, 245, 0.07) 0 2px,
+    rgba(20, 20, 30, 0.1) 2px 5px
+  );
+  animation: tracking 11s linear infinite;
+}
+
+@keyframes tracking {
+  0%,
+  62% {
+    top: -12%;
+  }
+  100% {
+    top: 104%;
+  }
+}
+
+.room-view.switching .tape {
+  background: repeating-linear-gradient(
+    rgba(200, 214, 222, 0.16) 0 2px,
+    rgba(0, 0, 0, 0.42) 2px 5px
+  );
+}
+
 /* ---------- small windows ---------- */
 
 @media (max-width: 900px) {
@@ -387,6 +596,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tape-tracking,
   .atmosphere {
     display: none;
   }

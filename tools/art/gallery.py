@@ -3,15 +3,10 @@ from ink import *
 
 def build():
     s = Scene(seed=33)
-    # kolam-inspired loops around a dot grid, drawn for this room
-    m = '<g fill="none" stroke="#8b6472" stroke-width="3" opacity=".3">'
-    for j in range(9):
-        for i in range(20):
-            x, y = 70+i*96, 70+j*96
-            m += f'<path d="M{x} {y+48}Q{x+48} {y+96} {x+96} {y+48}Q{x+48} {y} {x} {y+48}M{x+48} {y}Q{x+96} {y+48} {x+48} {y+96}Q{x} {y+48} {x+48} {y}"/><circle cx="{x+48}" cy="{y+48}" r="4" fill="#8b6472"/>'
-    m += "</g>"
-    room(s, "#57303f", m, floor="#7c2f24", beam="#4a2c22")
+    m = damask("#2a0d16", "#b8685a", 150, 118, .78, .85)
+    room(s, "#5a1f2a", m, floor="#571d18", beam="#3d241c")
     s.rect(L, 846-22, R-L, 24, "#6a3f2a", 2, sw=4.5, grain="h", side="b")
+    vine(s, L+8, 834, R-L-16, 6, 44, '#a97b38', sw=2)
     # picture rail and brass lamps
     s.rect(L, 84, R-L, 12, "#8a5a36", 2, sw=4, side="b", hatch=False)
     for x in (400, 960, 1505):
@@ -29,7 +24,7 @@ def build():
         s.solid(f"M{x-34} 880H{x+34}L{x+26} 896Q{x+52} 924 {x+26} 962H{x-26}Q{x-52} 924 {x-26} 896Z", "#b07f30", (x-48, 880, 96, 82), sw=5.5)
         s.path(f"M{x-40} 918H{x+40}M{x-40} 930H{x+40}", sw=2.6)
     s.path("M1805 86v0M1805 104v40M1787 113l18 11 18-11M1787 135l18-11 18 11", sw=3.6, st="#e7c48c", op=.34)
-    s.dark([(400, 330, 560, .85), (960, 330, 560, .9), (1505, 330, 560, .85), (960, 930, 700, .4), (400, 760, 420, .4), (1505, 760, 420, .4)], .62)
+    s.dark([(400, 330, 560, .85), (960, 330, 560, .9), (1505, 330, 560, .85), (960, 930, 700, .4), (400, 760, 420, .4), (1505, 760, 420, .4)], .76, '#07040c')
     for x in (400, 960, 1505):
-        s.glow(x, 92, 250, "#ffc063", .5, 300); s.glow(x, 330, 420, "#ffb65c", .2, 380)
+        s.glow(x, 92, 250, "#ff9a4a", .5, 300); s.glow(x, 330, 420, "#ff7a3a", .17, 380)
     return s

@@ -121,6 +121,56 @@ class Scene:
         return out
 
 
+# ---------- ornament: the house emblem is a moth with watching wings ----------
+
+def rosette(s, x, y, r, n=8, a="#b98a35", b="#6d2420"):
+    o = f'<g transform="translate({x} {y})" stroke="{INK}" stroke-width="{max(1.6, r*.07):.1f}">'
+    for i in range(n):
+        o += f'<path transform="rotate({i*360/n:.1f})" d="M0 {-r*.3:.1f}Q{r*.34:.1f} {-r*.66:.1f} 0 {-r}Q{-r*.34:.1f} {-r*.66:.1f} 0 {-r*.3:.1f}Z" fill="{a}"/>'
+        o += f'<path transform="rotate({(i+.5)*360/n:.1f})" d="M0 {-r*.4:.1f}L0 {-r*.8:.1f}" fill="none"/>'
+    s.raw(o + f'<circle r="{r*.3:.1f}" fill="{b}"/><circle r="{r*.12:.1f}" fill="{a}"/></g>')
+
+
+def vine(s, x0, y0, length, amp=9, step=44, col="#c4963f", vertical=False, sw=2.6, op=.9):
+    """Carved running scroll: a wave with a curl and a leaf in every bay."""
+    n = max(1, round(length/step)); step = length/n
+    d = "M0 0"
+    for i in range(n):
+        k = 1 if i % 2 else -1; x = i*step
+        d += f"Q{x+step/2:.1f} {k*amp*2:.1f} {x+step:.1f} 0"
+    for i in range(n):
+        k = 1 if i % 2 else -1; x = i*step+step/2
+        d += (f"M{x-step*.28:.1f} {k*amp*.75:.1f}q{step*.3:.1f} {-k*amp*1.7:.1f} {step*.42:.1f} {-k*amp*.5:.1f}q{-step*.04:.1f} {k*amp*.6:.1f} {-step*.17:.1f} {k*amp*.2:.1f}"
+              f"M{x+step*.1:.1f} {k*amp:.1f}q{step*.16:.1f} {k*amp*.7:.1f} {step*.3:.1f} {k*amp*.1:.1f}q{-step*.18:.1f} {-k*amp*.2:.1f} {-step*.3:.1f} {-k*amp*.1:.1f}")
+    rot = " rotate(90)" if vertical else ""
+    s.raw(f'<g transform="translate({x0} {y0}){rot}" fill="none" opacity="{op}"><path d="{d}" stroke="{INK}" stroke-width="{sw+3}"/><path d="{d}" stroke="{col}" stroke-width="{sw}"/></g>')
+
+
+def moth(x, y, k, line, eye, op=1):
+    """Wallpaper motif. Stand back and the wings are a face."""
+    half = ('<path d="M0 -10C14 -44 52 -56 70 -40C78 -22 58 2 22 8Q8 8 0 2Z"/><path d="M4 8C24 8 48 18 46 36C40 52 16 46 4 18"/>'
+            '<path d="M10 -8C24 -30 46 -42 62 -36M12 0C30 -4 50 -14 62 -28M10 14C24 18 36 26 38 36" stroke-width="1.6"/>'
+            f'<circle cx="43" cy="-22" r="11"/><circle cx="43" cy="-22" r="5" fill="{eye}" stroke="none"/><circle cx="28" cy="28" r="5"/>'
+            '<path d="M2 -16Q8 -34 22 -44"/>')
+    return (f'<g transform="translate({x} {y}) scale({k})" fill="none" stroke="{line}" stroke-width="3" opacity="{op}">{half}<g transform="scale(-1 1)">{half}</g>'
+            f'<path d="M0 -18Q7 -8 4 10Q3 34 0 44Q-3 34 -4 10Q-7 -8 0 -18Z" fill="{line}"/><path d="M-3 14h6M-3 22h6M-2 30h4" stroke-width="1.5"/></g>')
+
+
+def sprig(x, y, k, line, op=1):
+    return (f'<g transform="translate({x} {y}) scale({k})" fill="none" stroke="{line}" stroke-width="3" opacity="{op}"><path d="M0 44V-34M0 30Q-26 26 -32 2Q-8 8 0 30M0 30Q26 26 32 2Q8 8 0 30M0 8Q-20 4 -24 -18Q-4 -10 0 8M0 8Q20 4 24 -18Q4 -10 0 8M0 -14Q-12 -20 -11 -36Q0 -30 0 -14Q12 -20 11 -36Q0 -30 0 -14"/>'
+            f'<circle cy="-46" r="6"/><circle cy="-46" r="2" fill="{line}"/><circle cx="-16" cy="-40" r="2.4" fill="{line}"/><circle cx="16" cy="-40" r="2.4" fill="{line}"/></g>')
+
+
+def damask(line, eye, dx=150, dy=118, k=.78, op=.6):
+    o = f'<g opacity="{op}">'
+    for j in range(-1, 8):
+        for i in range(-1, 14):
+            x, y = 60+i*dx+(j % 2)*dx/2, 120+j*dy
+            o += moth(x, y, k, line, eye) + sprig(x+dx/2, y+6, k*.8, line)
+            o += f'<path d="M{x} {y+46}Q{x+dx*.2:.0f} {y+dy*.62:.0f} {x+dx/2} {y+dy-62}M{x} {y+46}Q{x-dx*.2:.0f} {y+dy*.62:.0f} {x-dx/2} {y+dy-62}" fill="none" stroke="{line}" stroke-width="1.8"/>'
+    return o + "</g>"
+
+
 # room box: back wall corners
 L, R, T, F = 88, 1832, 44, 884
 
@@ -135,6 +185,13 @@ def room(s, wall, motif=None, dado=None, dado_y=690, floor="#7c2f24", beam="#4a2
         s.rect(L, dado_y-9, R-L, 16, lt(dado, .25), sw=4, hatch=False, side="b")
     # skirting
     s.rect(L, F-38, R-L, 40, dk(dado or wall, .35), sw=4, side="b")
+    if dado:
+        for i in range(12): 
+            px = L+16+i*143.5
+            s.rect(px, dado_y+26, 128, 112, lt(dado, .07), 2, sw=3.5, hatch=False, shade=.1)
+            s.path(f"M{px+10} {dado_y+36}h108v92h-108z", sw=2, op=.8)
+            rosette(s, px+64, dado_y+82, 28, 8, mix(dado, "#b98a35", .4), dk(dado, .4))
+            for a, b in ((20, 46), (108, 46), (20, 118), (108, 118)): s.path(f"M{px+a-7} {dado_y+b}q7-9 14 0q-7 9-14 0", mix(dado, "#b98a35", .3), 1.8)
     # floor: polished red oxide laid in large slabs, converging
     s.raw(f'<path d="M{L} {F}H{R}L1960 985V1100H-40V985Z" fill="{floor}"/>')
     vx, vy = 960, 330
@@ -158,7 +215,9 @@ def room(s, wall, motif=None, dado=None, dado_y=690, floor="#7c2f24", beam="#4a2
     for i in range(0, 17):
         x = L + i*(R-L)/16
         s.path(f"M{x:.0f} {T}L{960+(x-960)*1.12:.0f} -10", sw=3, op=.8)
-    s.rect(L, T-8, R-L, 24, beam, sw=5, grain="h", side="b")
+    s.rect(L, T-12, R-L, 40, beam, sw=5, grain="h", side="b")
+    vine(s, L+8, T+7, R-L-16, 7, 46, "#a97b38", op=.85)
+    for x in range(L+14, R-10, 22): s.rect(x, T+28, 12, 9, beam, 1, sw=3, hatch=False, light=False, side="b")
     # corner darkness
     s.raw(f'<path d="M{L} {T}h70v{F-T}h-70zM{R-70} {T}h70v{F-T}h-70z" fill="url(#hatch)" opacity=".22"/>')
 

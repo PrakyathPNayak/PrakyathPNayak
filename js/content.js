@@ -6,6 +6,10 @@
   "use strict";
 
   const ICONS = {
+    reel: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 0 0 24l-2-5 4-4-4-5 4-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="10" cy="12" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="20" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
+    reelTwo: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 1 0 24l-2-5 4-4-4-5 4-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="22" cy="12" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="22" cy="20" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
+    fuse: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="11" width="7" height="10" rx="1" fill="currentColor" opacity=".75"/><rect x="22" y="11" width="7" height="10" rx="1" fill="currentColor" opacity=".75"/><path d="M10 12h12M10 20h12M10 16q3-4 6 0t6 0" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`,
+    tape: `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="3" fill="currentColor"/><circle cx="16" cy="8.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="9.6" cy="19.7" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="22.4" cy="19.7" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
     key: `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="21" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 17L26 5M22 9l4 4M19 12l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     shard: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l9 9-5 17H11L7 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 12l9 4 9-4M16 16v13" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/></svg>`,
     rune: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M8 10l8 6 8-6M8 22l8-6 8 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -249,9 +253,9 @@
         title: "KCET Fees Receipt",
         issuer: "Karnataka Examinations Authority",
         year: "2023",
-        note: "A receipt from the gate. The number on the wall was not printed here.",
+        note: "A receipt from the gate. Nothing on it adds up to the number you need.",
         detail:
-          "The receipt was folded in thirds. I have looked at it twice and the number was never 4121.",
+          "The receipt was folded in thirds. I have looked at it twice, and the total is different each time.",
         secret: true,
       },
       {
@@ -338,175 +342,193 @@
       "Embrione / Kannada Koota: design club, IT domain.",
     ],
 
+    /* THE STORY. Monsoon, 1986. A night operator at a small relay station taped
+     * one last broadcast in this house. The power failed before the end, so the
+     * tape never stopped. The room has been replaying that night ever since, and
+     * each time there is one more chair in it than there should be. */
     items: {
-      "brass-key": {
-        name: "Brass key",
-        icon: ICONS.key,
-        description:
-          "Small, cold, and heavier than it looks. Something in this room has a keyhole.",
-        lore: "Found behind the crooked frame. Its teeth are cut like a tiny staircase.",
-      },
-      "shard-one": {
-        name: "Cube shard I",
-        icon: ICONS.shard,
-        description: "A fragment of something that was once whole. It hums when the clock is near.",
-        lore: "Taken from the desk drawer. The edges are warm.",
-      },
-      "shard-two": {
-        name: "Cube shard II",
-        icon: ICONS.shard,
-        description: "The second fragment. It fits against the first like a held breath.",
-        lore: "Taken from the wall safe. The number was 4121.",
-      },
-      "rune-stone": {
-        name: "Rune stone",
-        icon: ICONS.rune,
-        description:
-          "A flat black stone with a pale branching mark. It seems to be facing something.",
-        lore: "The mirror gave it up after the clock struck a quarter past three.",
-      },
-      "old-photo": {
-        name: "Old photograph",
-        icon: ICONS.photo,
-        description:
-          "A photograph of a room that looks like this one, taken from slightly behind you.",
-        lore: "It was inside the typewriter. You do not remember putting it there.",
-      },
       matchbox: {
         name: "Matchbox",
         icon: ICONS.match,
-        description: "One match left. The label says 'A SHINY CUBE'.",
-        lore: "Found on the shelf. Lighting the lamp makes the room feel less empty.",
+        description: "Damp cardboard, one dry match. The label is a moth with open eyes.",
+        lore: "Found behind the jars. Somebody saved the last one.",
+        use: "There is a lamp in the study that has been out for a long time.",
+      },
+      "brass-key": {
+        name: "Brass key",
+        icon: ICONS.key,
+        description: "Small, cold, and heavier than it looks. The bow is cut like a moth.",
+        lore: "Found behind the crooked frame, where the operator hid it from the sitter.",
+        use: "It is a desk key, not a door key.",
+      },
+      "old-photo": {
+        name: "Photograph",
+        icon: ICONS.photo,
+        description:
+          "The study, taken from behind whoever was typing. The lamp is lit. The clock is running.",
+        lore: "On the back, in pencil: “the minute before. look at the wall, not at the chair.”",
+        use: "The clock in the picture does not agree with the clock on the wall.",
+        photo: true,
+      },
+      "rune-stone": {
+        name: "Glass fuse",
+        icon: ICONS.fuse,
+        description: "A radio fuse, still good. It is warm, as if it had just been taken out.",
+        lore: "The reflection was holding it. Now you are.",
+        use: "Something in the workshop hums but does not speak.",
+      },
+      "shard-one": {
+        name: "Reel, first half",
+        icon: ICONS.reel,
+        description: "Half a tape reel, snapped clean down the middle. The tape on it is not cut.",
+        lore: "Locked in the desk. Label: A SHINY CUBE · NIGHT BROADCAST · 1 of",
+        use: "It needs its other half, and something to play it on.",
+      },
+      "shard-two": {
+        name: "Reel, second half",
+        icon: ICONS.reelTwo,
+        description: "The other half. Held near the first, the loose ends of tape reach out.",
+        lore: "Locked in the wall. Label: 1 · DO NOT PLAY TO THE END",
+        use: "It needs its other half, and something to play it on.",
       },
       cube: {
-        name: "The cube",
-        icon: ICONS.cube,
-        description: "Two shards, one shape. It is not glowing. It is remembering.",
-        lore: "The archive is complete enough to be a memory.",
+        name: "The last broadcast",
+        icon: ICONS.tape,
+        description: "One reel, whole again. The counter reads 00:00 and has stopped moving.",
+        lore: "The night is over. It only needed somebody to watch it finish.",
+        use: "It has already been played. It remembers you watching.",
       },
     },
 
     clues: {
-      clock: {
-        title: "A note behind the corkboard",
-        text: "The study clock stopped at a quarter past three. The mirror has been waiting ever since.",
-      },
-      safe: {
-        title: "Numbers, pinned",
-        text: "A pencilled line under the gate sketch: 'the gate opened at 4121'. Four digits. A wall safe in the study, perhaps.",
-      },
-      mirror: {
-        title: "The reversed message",
-        text: "In the mirror: 'WHAT IS REMEMBERED CANNOT BE LOST'. The rune stone was warm in your hand.",
-      },
-      radio: {
-        title: "The frequency between stations",
-        text: "The radio speaks in a voice made of paper: 'Four walls. Two shards. One memory. The rest is wallpaper.'",
-      },
-      gramophone: {
-        title: "A melody with missing notes",
-        text: "The record plays A, C, E, D. The fourth note falls off the edge of the disc.",
+      frame: {
+        title: "Note behind the frame",
+        text: "“I have locked the first half in the desk and the second half in the wall. If it cannot find the tape it cannot sit down. Keep the lamp lit. V., night operator.”",
       },
       typewriter: {
-        title: "The unfinished sentence",
-        text: "The typewriter is still warm. 'You either can solve it or...' The rest of the page is blank.",
+        title: "The operator's last page",
+        text: "“It only moves when the picture cuts. The room went dark for one minute and when the light came back there was another chair.” A photograph was caught in the roller.",
+      },
+      clock: {
+        title: "The minute it happened",
+        text: "The photograph and the clock agree now. Whatever came in, came in then. The mirror has caught up.",
+      },
+      mirror: {
+        title: "What the reflection held",
+        text: "It was holding a fuse. It let you have it, which is not the same as giving it to you.",
+      },
+      safe: {
+        title: "HOW MANY?",
+        text: "The gate poster shows four things from this house: a door, a frame, a jar, a lantern. Each has an empty box beneath it. Counting is easy. The order is not on the poster.",
+      },
+      radio: {
+        title: "Station identification",
+        text: "“First the lanterns, so it can see. Then the jars. Then every picture on the red wall. The doors last. Always the doors last.”",
+      },
+      gramophone: {
+        title: "Room tone",
+        text: "The record is a recording of this room with nobody in it. At the end, very faintly, wood creaks. Somebody has sat down.",
+      },
+      chair: {
+        title: "One chair too many",
+        text: "Cane back, teak frame, a moth on the crest. It is never where you last saw it. Nobody here remembers buying it.",
       },
       moon: {
         title: "The moon blinked",
-        text: "Seven looks. The moon closed its eye and the window went briefly dark. Something in the wallpaper moved.",
+        text: "Seven looks. The moon closed its eye, and for a second the window was a switched-off screen.",
       },
       runes: {
-        title: "Four marks, one watcher",
-        text: "One rune on each wall. When all four are seen, the room exhales. 'THE WALLS ARE LISTENING.'",
+        title: "Four tracking marks",
+        text: "A mark on each wall and one overhead, the way an operator marks a set. They all point at the place where the chair goes.",
       },
       konami: {
         title: "The old code",
-        text: "Up, up, down, down, left, right, left, right, B, A. The cube blinked, and for a moment the room was a game.",
+        text: "Up, up, down, down, left, right, left, right, B, A. The tape skipped, and for a moment you could see the edge of the set.",
       },
-      lake: {
-        title: "Ripple",
-        text: "You typed LAKE. Somewhere behind the wallpaper, water moved.",
+      static: {
+        title: "Dead air",
+        text: "You typed STATIC. Every moth on the wallpaper turned its wings toward you.",
       },
       gallery: {
-        title: "The gallery count",
-        text: "Every piece has been seen. Nine frames, and the wall behind them is breathing.",
+        title: "The red wall",
+        text: "You have looked at every picture. One of them looked away first.",
       },
       wanderer: {
         title: "The loop",
-        text: "Doors, workshop, gallery, study. Four walls visited, and the room is a circle.",
+        text: "Doors, workshop, gallery, study, doors. The room is a reel.",
       },
       projects: {
         title: "The corkboard",
-        text: "Six dossiers read. Every project is a door with a light behind it.",
+        text: "Six dossiers read. This is what the operator's successor has been building in the dark.",
       },
       "last-word": {
         title: "The blank line",
-        text: "You typed CAN'T. The typewriter stopped waiting.",
+        text: "You finished the sentence. The typewriter carriage returned by itself.",
       },
       remember: {
-        title: "The return",
-        text: "After the ending: some rooms only open when someone remembers them.",
+        title: "Rewind",
+        text: "After the end: some tapes only play for people who have already seen them.",
       },
       archivist: {
         title: "The keeper of files",
-        text: "Ten documents, every back read. The archive has no more drawers to open.",
+        text: "Ten documents, every back read. The folder is lighter than its contents.",
       },
     },
 
     memories: [
       {
         id: "first-step",
-        title: "The First Step",
-        text: "You entered the room.",
+        title: "Recording",
+        text: "You came in out of the rain. A red light came on somewhere.",
         secret: false,
         auto: true,
       },
       {
         id: "brass-key",
-        title: "The Key",
-        text: "Something was hidden behind the crooked frame.",
+        title: "Behind the Picture",
+        text: "The operator hid a key where a tidy person would find it.",
         secret: false,
       },
       {
         id: "drawer",
-        title: "The Drawer",
-        text: "The brass key found its keyhole. The first shard hummed.",
+        title: "First Half",
+        text: "The desk gave up half a reel.",
         secret: false,
       },
       {
         id: "timekeeper",
-        title: "Timekeeper",
-        text: "You set the study clock to 03:15. The mirror remembered.",
+        title: "The Minute It Happened",
+        text: "You set the clock to the photograph.",
         secret: false,
       },
       {
         id: "mirror",
-        title: "The Other Side",
-        text: "The mirror gave you a rune and a sentence.",
+        title: "A Late Reflection",
+        text: "You took something out of its hand.",
         secret: false,
       },
       {
         id: "safe",
-        title: "The Locked Wall",
-        text: "4121 opened the safe. The second shard was inside.",
+        title: "Second Half",
+        text: "You counted the house, and the wall opened.",
         secret: false,
       },
       {
         id: "radio",
-        title: "Between Stations",
-        text: "The radio told you the shape of the room.",
+        title: "Station Identification",
+        text: "You gave the radio its voice back.",
         secret: false,
       },
       {
         id: "gramophone",
-        title: "The Missing Note",
-        text: "You played the record to the end, and past it.",
+        title: "Room Tone",
+        text: "You listened to an empty room until it was not empty.",
         secret: false,
       },
       {
         id: "typewriter",
-        title: "The Unfinished Sentence",
-        text: "You read what was left in the typewriter.",
+        title: "The Last Page",
+        text: "You read what the operator was typing.",
         secret: false,
       },
       {
@@ -517,8 +539,8 @@
       },
       {
         id: "runes",
-        title: "The Watcher",
-        text: "All four wall runes found. The walls are listening.",
+        title: "Tracking Marks",
+        text: "You found all four marks, and what they point at.",
         secret: true,
       },
       {
@@ -530,7 +552,7 @@
       {
         id: "fan",
         title: "The Still Fan",
-        text: "You stopped the ceiling fan and found an eye behind it.",
+        text: "You stopped the fan. Something had been using the noise.",
         secret: true,
       },
       {
@@ -541,8 +563,8 @@
       },
       {
         id: "wanderer",
-        title: "The Wanderer",
-        text: "You walked all four walls. The room learned your footsteps.",
+        title: "The Loop",
+        text: "You walked all four walls and came back to the start.",
         secret: true,
       },
       {
@@ -559,20 +581,20 @@
       },
       {
         id: "cube",
-        title: "The Cube",
-        text: "Two shards became one shape. The room leaned closer.",
+        title: "Spliced",
+        text: "Two halves, one tape.",
         secret: false,
       },
       {
         id: "memory",
-        title: "The Memory",
-        text: "You found what the archive was missing.",
+        title: "End of Tape",
+        text: "You watched it to the end. Nobody had before.",
         secret: false,
       },
       {
         id: "return",
-        title: "The Return",
-        text: "You came back after remembering. The room was still here.",
+        title: "Rewind",
+        text: "You came back after the end.",
         secret: true,
       },
       {
@@ -583,8 +605,8 @@
       },
       {
         id: "completionist",
-        title: "The Room Entirely",
-        text: "Every clue, every corner. The room has no more shadows to keep.",
+        title: "Dead Air",
+        text: "Every clue, every corner. There is nothing left on the tape.",
         secret: true,
       },
     ],
@@ -598,40 +620,40 @@
 
     ending: {
       lines: [
-        "Every archive is a room.",
-        "Every room is a memory.",
-        "Every memory is a cube.",
-        "You found mine.",
+        "The tape runs. The rain on it is tonight's rain.",
+        "The operator looks into the lens and says good night.",
+        "Behind the camera, a chair scrapes back.",
+        "Somebody gets up, and goes home.",
       ],
-      title: "THE MEMORY",
+      title: "END OF TAPE",
       message:
         "I am Prakyath. I build small engines for large ideas: images, physics, robots, language, and the occasional room with four walls. Thank you for walking through the archive. If you are building something strange and difficult, I would like to hear about it.",
       afterword:
-        "The cube is not a portfolio. It is a promise that the next version will be better.",
+        "Recorded on location in a room with four walls. No chairs were owned by the production.",
       secret:
-        "Some rooms only open when someone remembers them. Type REMEMBER anywhere in this room.",
+        "Some tapes only play for people who have already seen them. Type REMEMBER anywhere in this room.",
     },
 
     help: [
       "Move through the room with the arrows, WASD, or a swipe.",
-      "Look at anything that seems out of place. The cursor changes over secrets.",
+      "Look closely, and count things. Nothing here is decoration, and no answer is written down for you.",
       "Keys: J journal · M sound · H help · F fullscreen · ESC close.",
       "Your progress is stored in this browser.",
     ],
 
     whispers: [
-      "The wallpaper is breathing.",
-      "You have been in this room longer than you think.",
-      "The cube remembers you.",
-      "One wall is not a wall.",
+      "The wallpaper has its eyes open.",
+      "It only moves when the picture cuts.",
+      "You have been in this room longer than the tape is.",
+      "Wood creaks. You are standing still.",
       "Turn around. Not yet.",
-      "The fan is counting your steps.",
-      "Something in the drawer wants to be found.",
-      "The gate was never locked. It was only waiting.",
-      "The mirror is a door that only opens inward.",
-      "The radio is playing the space between songs.",
-      "The moon has been at seven for a long time.",
-      "Under the rug, the room keeps its other floor.",
+      "The fan is covering another sound.",
+      "How many chairs were there when you came in?",
+      "The gate was never locked. It was counting.",
+      "Your reflection blinked second.",
+      "The rain stops for exactly one frame.",
+      "Somebody left their sandals at the door. They are wet.",
+      "Do not let the lamp go out.",
     ],
   };
 

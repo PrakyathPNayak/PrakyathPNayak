@@ -14,7 +14,7 @@ def build():
             m += f'<rect x="{82+i*132+(j%2)*66}" y="{62+j*66}" width="128" height="62" fill="{rr.choice(["#8a5136","#93593b","#7d4830","#865840","#75442f"])}" opacity=".75"/>'
     for _ in range(330):
         m += f'<circle cx="{rr.uniform(90,1830):.0f}" cy="{rr.uniform(60,700):.0f}" r="{rr.uniform(1.5,4):.1f}" fill="#4f2e22" opacity=".6"/>'
-    room(s, "#7f5238", m, dado="#47514a", dado_y=716, floor="#5a4636")
+    room(s, "#6d4532", m, dado="#37403c", dado_y=716, floor="#43342c")
 
     # conduit, pipes
     s.path("M470 60V214M470 214H1340V120H1392", sw=13); s.path("M470 60V214M470 214H1340V120H1392", sw=6, st="#8a8f86")
@@ -38,6 +38,7 @@ def build():
     s.cast(486, 244, 800, 406, 14, 22)
     s.rect(474, 232, 824, 428, "#6d4327", 5, sw=6, grain="h", shade=.06)
     s.rect(498, 256, 776, 380, "#a87b47", 2, sw=5, hatch=False, shade=.03)
+    vine(s, 490, 244, 790, 5, 40, '#b98a35', sw=2); vine(s, 490, 648, 790, 5, 40, '#b98a35', sw=2); [rosette(s, a, b, 20) for a in (487, 1285) for b in (245, 647)]
     for _ in range(520):
         s.raw(f'<circle cx="{rr.uniform(504,1268):.0f}" cy="{rr.uniform(262,630):.0f}" r="{rr.uniform(1,3.4):.1f}" fill="{rr.choice(["#6f4c2a","#c79a5f","#7c5731"])}"/>')
     # pinned resume
@@ -45,7 +46,7 @@ def build():
     s.text(1076, 234, "Curriculum Vitae", 25); s.path("M972 248h208M990 257h170", sw=2.2, op=.6); s.ell(1076, 209, 8, 8, "#a3352b", sw=3); s.raw("</g>")
 
     # bulb
-    s.path("M900 40V118", sw=5); s.rect(887, 112, 26, 26, "#3a3531", 3, sw=4); s.ell(900, 160, 22, 26, "#ffedb4", sw=4, hatch=False, shade=.05); s.path("M893 160q4-12 7 0t7 0", sw=2.4, st="#c96a1e")
+    s.path("M900 40V118", sw=5); s.rect(887, 112, 26, 26, "#3a3531", 3, sw=4); s.ell(900, 160, 22, 26, "#ff5a3c", sw=4, hatch=False, shade=.05); s.path("M893 160q4-12 7 0t7 0", sw=2.4, st="#ffe0b0")
 
     # gate poster
     s.raw('<g transform="rotate(1.2 1542 235)">'); s.cast(1394, 67, 296, 337, 8, 12)
@@ -96,6 +97,13 @@ def build():
     for x in (456, 1284): s.rect(x, 800, 42, 134, "#5b3622", 3, sw=6, grain="v")
     s.rect(498, 872, 786, 18, "#5b3622", 2, sw=4.5, side="b")
     s.rect(426, 770, 930, 36, "#8d5c34", 4, sw=6, grain="h", side="b")
+    vine(s, 436, 788, 910, 6, 42, '#a97b38', sw=2)
+    # strips of film hung up to dry
+    for a, ln in ((1318, 250), (1346, 190)):
+        s.rect(a, 420, 20, ln, '#1d1517', 1, sw=3, hatch=False, light=False)
+        for y in range(430, 420+ln-24, 30): s.rect(a+4, y, 12, 21, '#8a5a3a', 1, sw=1.6, hatch=False, light=False)
+        s.rect(a+3, 410, 14, 16, '#c9a866', 1, sw=3, hatch=False)
+    s.path('M1306 418Q1340 410 1392 400', sw=3)
     # tools under the bench
     s.rect(560, 826, 130, 46, "#3f5a5c", 3, sw=4.5); s.path("M590 826q34-26 70 0", sw=6)
     s.rect(1120, 818, 92, 54, "#8a6238", 2, sw=4.5, grain="h")
@@ -118,6 +126,6 @@ def build():
     s.rect(1224, 728, 50, 42, "#d8c594", 5, sw=4.5)
 
     s.path("M175 122v66M153 136l22 15 22-15M153 174l22-15 22 15", sw=4, st="#e7c48c", op=.3)
-    s.dark([(900, 160, 720, .95), (1610, 620, 250, .55), (234, 740, 330, .5), (1542, 220, 330, .5), (1740, 900, 260, .4), (600, 720, 200, .35), (890, 780, 520, .5)], .6)
-    s.glow(900, 164, 560, "#ffc063", .5); s.glow(900, 162, 80, "#fff4cc", .8); s.glow(1608, 622, 120, "#ffcf7a", .5); s.glow(597, 720, 110, "#5fe0ae", .35)
+    s.dark([(900, 160, 760, .8), (1610, 620, 250, .5), (234, 740, 330, .42), (1542, 220, 330, .48), (1740, 900, 260, .3), (600, 720, 200, .4), (890, 780, 520, .42)], .72, "#080610")
+    s.glow(900, 164, 760, "#ff2c1a", .5); s.glow(900, 162, 70, "#ffd0a8", .9); s.glow(1608, 622, 130, "#ffb45a", .5); s.glow(597, 720, 150, "#4fe8c0", .45)
     return s

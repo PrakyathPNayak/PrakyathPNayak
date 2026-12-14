@@ -35,7 +35,7 @@
       ],
       glass: [],
     },
-    3: { lamps: [[622, 558, 380, 0.3]], glass: [[198, 158, 234, 292]] },
+    3: { needsLamp: true, lamps: [[622, 558, 380, 0.3]], glass: [[198, 158, 234, 292]] },
     ceiling: {
       lamps: [],
       glass: [
@@ -57,6 +57,8 @@
   let room = ROOMS[0];
   let drops = [];
   let last = 0;
+  let flash = 0;
+  let nextFlash = 9000;
 
   function enter(key) {
     room = ROOMS[key] || ROOMS[0];
@@ -79,7 +81,8 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(canvas.width / 1920, 0, 0, canvas.height / 1080, 0, 0);
 
-    room.lamps.forEach(([x, y, r, k], i) => {
+    const lampsOn = !room.needsLamp || document.body.classList.contains("lamp-lit");
+    (lampsOn ? room.lamps : []).forEach(([x, y, r, k], i) => {
       const wave = Math.sin(t * 7.3 + i * 2) * 0.16 + Math.sin(t * 12.7 + i) * 0.1;
       const a = k * (0.62 + wave + Math.sin(t * 1.9 + i * 4) * 0.12);
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -104,6 +107,37 @@
       ctx.lineTo(d.x - 4, d.y + 20);
     }
     ctx.stroke();
+
+    // One soft flash at a time, never a strobe. For its length, someone is outside.
+    if (now > nextFlash) {
+      nextFlash = now + rand(17000, 38000);
+      if (document.body.classList.contains("ui-modal")) return;
+      flash = room.glass.length ? 1 : 0;
+      const delay = rand(700, 1900);
+      window.setTimeout(() => window.CubeAudio && window.CubeAudio.play("thunder"), delay);
+    }
+    if (flash > 0.01) {
+      for (const [x, y, w, h] of room.glass) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.fillStyle = `rgba(176,206,236,${flash * 0.75})`;
+        ctx.fillRect(x, y, w, h);
+        if (room.needsLamp) {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.fillStyle = "#000";
+          ctx.beginPath();
+          ctx.ellipse(x + w * 0.66, y + h * 0.5, 23, 31, 0, 0, 6.3);
+          ctx.ellipse(x + w * 0.66, y + h * 1.02, 58, 118, 0, 0, 6.3);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.fillStyle = `rgba(110,140,180,${flash * 0.2})`;
+      ctx.fillRect(0, 0, 1920, 1080);
+      flash *= 0.91;
+    }
 
     for (const m of dust) {
       m.x = (m.x + m.vx + 1920) % 1920;

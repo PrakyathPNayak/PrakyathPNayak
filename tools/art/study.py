@@ -22,18 +22,10 @@ def palm(s, x, y, h, lean, col):
         s.path(f"M{tx} {ty}Q{tx+math.cos(a)*l*.6} {ty+math.sin(a)*l-6} {ex:.0f} {ey:.0f}Q{tx+math.cos(a)*l*.5} {ty+math.sin(a)*l*.5+10} {tx} {ty}", col, 2, st=col)
 
 
-def build():
+def build(lit=True):
     s = Scene(seed=7)
-    motif = '<g opacity=".5">'
-    for j in range(8):
-        for i in range(19):
-            x, y = 60+i*100+(j % 2)*50, 80+j*92
-            # sprig: our own little areca-leaf stencil
-            motif += (f'<g transform="translate({x} {y})" fill="none" stroke="#24463f" stroke-width="3.4"><path d="M0 26V-20M0 10Q-20 4 -22 -14Q-4 -8 0 10M0 10Q20 4 22 -14Q4 -8 0 10M0 -8Q-12 -14 -10 -28M0 -8Q12 -14 10 -28"/><circle cy="-31" r="3.6" fill="#24463f"/></g>')
-    motif += "</g>"
-    room(s, "#3f6b60", motif, dado="#5d3a28", dado_y=700)
-    for x in range(108, 1800, 172):
-        s.rect(x, 728, 148, 100, "#6a4430", 3, sw=3.5, grain="v")
+    motif = damask("#16312f", "#8fae8c", op=.72)
+    room(s, "#34594f", motif, dado="#4c2e20", dado_y=700, floor="#5f211b")
 
     # window on the monsoon
     s.cast(176, 136, 280, 350)
@@ -66,9 +58,15 @@ def build():
     s.raw(f'<g clip-path="url(#{c})"><path d="M700 340L880 110h70L730 400z" fill="#dff0e6" opacity=".2"/><path d="M800 400L970 180v40L840 402z" fill="#dff0e6" opacity=".14"/><path d="M790 402q0-70 34-84q-16-14-16-38q0-34 35-34t35 34q0 24-16 38q34 14 34 84z" fill="#1d3338" opacity=".5"/></g>')
     s.path("M905 150l14 30-10 22 22 34M919 180l24 4", sw=2.4, op=.8)
 
+    for i in range(14):
+        q = i*math.pi/7+.22; s.ell(round(843+math.cos(q)*149), round(262+math.sin(q)*161), 7, 7, "#c4963f", sw=2.6, hatch=False, light=False)
+    rosette(s, 843, 94, 25, 8); s.path("M796 100Q816 76 820 98M890 100Q870 76 866 98", sw=5, st="#c4963f")
     # clock
     s.raw('<circle cx="1200" cy="272" r="100" fill="#07060c" opacity=".5" filter="url(#soft)"/>')
     s.ell(1186, 253, 99, 99, "#6d4025", sw=6); s.ell(1186, 253, 84, 84, "#e9d9ad", sw=5, shade=.2)
+    for i in range(24):
+        q = i*math.pi/12; s.ell(round(1186+math.cos(q)*91, 1), round(253+math.sin(q)*91, 1), 3.4, 3.4, "#c4963f", sw=1.8, hatch=False, light=False)
+    s.raw(moth(1186, 283, .34, "#8d7a50", "#8d7a50", .8))
     for i in range(12):
         t = i*math.pi/6; a, b = (60, 74) if i % 3 == 0 else (67, 74)
         s.path(f"M{1186+math.sin(t)*a:.1f} {253-math.cos(t)*a:.1f}L{1186+math.sin(t)*b:.1f} {253-math.cos(t)*b:.1f}", sw=6 if i % 3 == 0 else 3.5)
@@ -113,12 +111,16 @@ def build():
     s.rect(1584, 782, 112, 88, "#6a4430", 3, sw=4, grain="v"); s.rect(1702, 782, 112, 88, "#6a4430", 3, sw=4, grain="v")
     s.ell(1686, 826, 5, 5, "#b98a35", sw=3); s.ell(1712, 826, 5, 5, "#b98a35", sw=3)
 
+    vine(s, 1560, 166, 270, 6, 34, sw=2); rosette(s, 1640, 826, 26, 8, '#a97b38'); rosette(s, 1758, 826, 26, 8, '#a97b38')
     # rug
     s.raw('<path d="M500 936H1430L1530 1052H400Z" fill="#07060c" opacity=".4" filter="url(#soft)"/>')
     s.poly(((510, 930), (1420, 930), (1520, 1044), (410, 1044)), "#243f4b", hatch=False, shade=.04, side="b")
     s.path("M548 944H1382L1456 1030H474Z", sw=4, st="#c4963f", op=.8)
-    for i in range(12):
-        x = 590+i*67; s.path(f"M{x} 987l26-20 26 20-26 20z", "#8c3b30", 3)
+    s.path("M584 956H1348L1404 1018H526Z", "#5c1f1c", 3); s.path("M562 950H1368L1430 1024H500Z", sw=2, st="#8c6a35", e='stroke-dasharray="3 9"')
+    for i in range(9):
+        x = 640+i*81; s.path(f"M{x-34} 987L{x} 962L{x+34} 987L{x} 1012Z", "#1d3440", 3); s.path(f"M{x-20} 987L{x} 972L{x+20} 987L{x} 1002Z", "#b98a35", 2.4); s.ell(x, 987, 7, 5, "#15110f", sw=2, hatch=False, light=False)
+        s.path(f"M{x+34} 975l7 12-7 12M{x-41} 987l7-12", sw=2, st="#b98a35")
+    for i in range(46): s.path(f"M{414+i*24} 1046l-2 14", sw=2.6, st="#b9a673")
 
     # desk
     s.shadow(965, 928, 470, 22, .7)
@@ -131,6 +133,8 @@ def build():
     for x in (590, 1070): s.rect(x, 704, 164 if x == 590 else 226, 66, "#7a4c2c", 3, grain="h", side="b", sw=3.5)
     s.rect(532, 660, 874, 34, "#935f35", 5, grain="h", side="b", sw=6)
 
+    vine(s, 566, 788, 206, 6, 34, '#a97b38', sw=2); vine(s, 1050, 788, 322, 6, 34, '#a97b38', sw=2); vine(s, 548, 677, 842, 5, 40, '#b98a35', sw=1.8, op=.7)
+    rosette(s, 672, 737, 24); rosette(s, 1183, 737, 24); vine(s, 1216, 737, 70, 6, 35, sw=2); vine(s, 1080, 737, 70, 6, 35, sw=2)
     # typewriter
     s.shadow(850, 664, 150, 9, .6)
     s.rect(770, 474, 154, 74, "#eadfbd", 1, sw=3.5, hatch=False, shade=.08)
@@ -141,7 +145,7 @@ def build():
     for row, y in enumerate((620, 634, 648)):
         for i in range(12): s.raw(f'<ellipse cx="{750+i*17.6-row*4+row*i*.8:.0f}" cy="{y}" rx="6.4" ry="4.8" fill="#e3d3a0" stroke="{INK}" stroke-width="2.4"/>')
 
-    lamp(s, 622, 661, 1.02)
+    lamp(s, 622, 661, 1.02, lit)
     # folder with papers
     s.poly(((1040, 660), (1052, 618), (1210, 612), (1216, 660)), "#eadfbd", sw=3.5, hatch=False, shade=.1)
     s.poly(((1036, 661), (1050, 628), (1098, 626), (1106, 634), (1206, 632), (1219, 661)), "#b9863c", sw=4.5, side="b")
@@ -161,10 +165,21 @@ def build():
     for x in (322, 506): s.rect(x, 773, 22, 160, "#a67b34", 2, sw=3.5); [screw(s, x+11, y, 3.4) for y in (790, 815, 850, 885, 918)]
     s.solid("M404 814h44v32q-22 22-44 0z", "#c4963f", (404, 814, 44, 46), sw=4.5); s.path("M426 826v14", sw=7)
 
+    vine(s, 350, 802, 52, 7, 26, sw=2); vine(s, 452, 802, 52, 7, 26, sw=2); rosette(s, 372, 893, 22); rosette(s, 480, 893, 22)
     # faint mark on the skirting
     s.path("M954 850v30M938 858l16 8 16-8M938 876l16-8 16 8", sw=3.4, st="#d8b878", op=.36)
     # cobweb
     s.path("M90 62L196 120M90 62L130 190M90 62L176 168M118 78Q116 104 100 98M148 94Q150 130 112 130M176 110Q178 160 122 164", sw=1.7, st="#b9c9bd", op=.5)
-    s.dark([(622, 560, 620, 1), (315, 289, 330, .75), (1186, 260, 420, .5), (1424, 400, 300, .35), (1690, 420, 340, .42)], .66)
-    s.glow(622, 556, 470, "#ffb24d", .62); s.glow(622, 560, 90, "#fff0b8", .7); s.glow(315, 289, 260, "#86b4d8", .42)
+    if lit:
+        s.dark([(622, 560, 640, 1), (315, 289, 300, .7), (1186, 260, 380, .42), (1424, 400, 280, .3), (1690, 420, 300, .3)], .78, "#05060f")
+        s.glow(622, 556, 470, "#ff9a3a", .56); s.glow(622, 560, 90, "#fff0b8", .7)
+    else:
+        s.dark([(315, 300, 420, .62), (700, 560, 460, .3), (843, 262, 260, .3), (1186, 253, 190, .22)], .93, "#03050e")
+        s.raw("")
+        s.top.append('<path d="M196 452L434 452L980 1080H420Z" fill="#6f9fc4" opacity=".055" filter="url(#soft)"/>')
+    s.glow(315, 289, 270, "#7fb0d8", .42)
     return s
+
+
+def unlit():
+    return build(False)

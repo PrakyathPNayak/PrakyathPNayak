@@ -7,7 +7,7 @@
 
   const C = window.CONTENT;
   const ICONS = window.CUBE_ICONS || {};
-  const SAVE_KEY = "shiny-cube-archive-v2";
+  const SAVE_KEY = "four-walls-tape-v1";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -422,9 +422,95 @@
     });
   }
 
+  // The study starts in the dark. Nothing in it can be read until the lamp is lit.
+  function needsLight(action) {
+    return () => {
+      if (document.body.classList.contains("lamp-lit")) {
+        action();
+        return;
+      }
+      sfx("error");
+      hint(
+        hasItem("matchbox")
+          ? "Too dark to see what your hands are doing. You do have one match."
+          : "Too dark. There is a lamp on the desk, and nothing to light it with.",
+      );
+    };
+  }
+
+  /* The safe code is a count of things that can be seen in the house. The order
+   * comes from the radio. Frames are counted live, so the gallery can grow. */
+  const LANTERNS = 2;
+  const JARS = 4;
+  const DOOR_COUNT = 3;
+  function houseCount() {
+    const frames = window.Room && window.Room.getGalleryCount ? window.Room.getGalleryCount() : 9;
+    return `${LANTERNS}${JARS}${frames % 10}${DOOR_COUNT}`;
+  }
+
+  /* The extra chair. It is somewhere else every time the story moves on. */
+  const CHAIR_STEPS = ["lamp", "clock", "mirror", "radio", "drawer", "safe"];
+  const CHAIR_SPOTS = [
+    null,
+    { room: 2, left: 47, bottom: 6, height: 19 },
+    { room: 1, left: 66, bottom: 6, height: 24 },
+    { room: 0, left: 60, bottom: 5, height: 30 },
+    { room: 2, left: 64.9, bottom: 1, height: 22 },
+    { room: 3, left: 76, bottom: 4, height: 38 },
+    { room: 3, left: 73, bottom: -3, height: 56, sitter: true },
+  ];
+  let chairEl = null;
+  function placeChair(roomState) {
+    if (!roomState) return;
+    roomView.dataset.room = roomState.type === "ceiling" ? "ceiling" : String(roomState.wall);
+    if (!chairEl) {
+      chairEl = document.createElement("img");
+      chairEl.className = "extra-chair";
+      chairEl.alt = "";
+      chairEl.draggable = false;
+      scene.appendChild(chairEl);
+    }
+    const step = state.solved.chest ? 0 : CHAIR_STEPS.filter((k) => state.solved[k]).length;
+    const spot = CHAIR_SPOTS[step];
+    const here = !!spot && roomState.type === "wall" && roomState.wall === spot.room;
+    // It never moves while it is being watched: only between one look and the next.
+    chairEl.classList.toggle("here", here);
+    if (!here) return;
+    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261214-3`;
+    if (chairEl.getAttribute("src") !== src) chairEl.src = src;
+    chairEl.style.left = `${spot.left}%`;
+    chairEl.style.bottom = `${spot.bottom}%`;
+    chairEl.style.height = `${spot.height}%`;
+    if (started && state.chairSeen !== step) {
+      state.chairSeen = step;
+      saveState();
+      unlockClue("chair");
+      sfx(spot.sitter ? "dread" : "creak");
+      window.setTimeout(
+        () =>
+          hint(
+            spot.sitter
+              ? "The chair is not empty any more. It is waiting for the tape."
+              : step === 1
+                ? "Was there always a chair here?"
+                : "The chair again. Closer to the lens.",
+            5200,
+          ),
+        700,
+      );
+    }
+  }
+
   function buildStudy() {
     const layer = layers[3];
     if (!layer) return;
+
+    const dark = document.createElement("img");
+    dark.className = "study-dark";
+    dark.src = "images/wall-study-dark.webp?v=20261214-3";
+    dark.alt = "";
+    dark.draggable = false;
+    scene.insertBefore(dark, $("#atmosphere"));
 
     const lampGlow = document.createElement("div");
     lampGlow.className = "lamp-glow";
@@ -434,17 +520,20 @@
     clockSolved.id = "wall-clock-solved";
     clockSolved.className = "wall-clock-solved";
     clockSolved.setAttribute("aria-hidden", "true");
+    // Sits exactly over the painted dial in tools/art/study.py.
+    const ticks = Array.from({ length: 12 }, (_, i) => {
+      const inner = i % 3 === 0 ? 71.4 : 79.8;
+      return `<path d="M0 -${inner}V-88" transform="rotate(${i * 30})" stroke-width="${i % 3 === 0 ? 7 : 4}"/>`;
+    }).join("");
     clockSolved.innerHTML = `
-      <svg viewBox="0 0 100 100">
-        <circle cx="52.6" cy="55.8" r="41.8" fill="#d9caa6" stroke="#8d7a55" stroke-width="1" />
-        <g stroke="#4a3d29" stroke-width="1.4" stroke-linecap="round">
-          <path d="M52.6 20.6v6M52.6 91v-6M17.4 55.8h6M87.8 55.8h-6" />
+      <svg viewBox="0 0 196 197">
+        <g transform="translate(103 110)" stroke="#15110f" stroke-linecap="round" fill="none">
+          <circle r="81" fill="#b5a680" stroke-width="4"/>
+          <path d="M34 -73A81 81 0 0 1 34 73Q52 0 34 -73Z" fill="#0d0b1a" opacity=".3" stroke="none"/>
+          <g transform="scale(.86)">${ticks}</g>
+          <path d="M0 0L38 5" stroke-width="8"/><path d="M0 0H57" stroke-width="5"/>
+          <circle r="7" fill="#b98a35" stroke-width="3"/>
         </g>
-        <g stroke="#3a2f20" stroke-width="3" stroke-linecap="round">
-          <line x1="52.6" y1="55.8" x2="52.6" y2="27" transform="rotate(97.5 52.6 55.8)" />
-          <line x1="52.6" y1="55.8" x2="52.6" y2="20" transform="rotate(90 52.6 55.8)" />
-        </g>
-        <circle cx="52.6" cy="55.8" r="3.4" fill="#3a2f20" />
       </svg>
     `;
     layer.appendChild(clockSolved);
@@ -456,7 +545,7 @@
       w: 10.2,
       h: 18.2,
       label: "The stopped clock",
-      onClick: openClock,
+      onClick: needsLight(openClock),
     });
 
     makeHotspot(layer, {
@@ -466,7 +555,7 @@
       w: 17,
       h: 33,
       label: "An old mirror",
-      onClick: openMirror,
+      onClick: needsLight(openMirror),
     });
 
     makeHotspot(layer, {
@@ -476,7 +565,7 @@
       w: 10,
       h: 21.8,
       label: "A wall safe",
-      onClick: openSafe,
+      onClick: needsLight(openSafe),
     });
 
     makeHotspot(layer, {
@@ -486,7 +575,7 @@
       w: 14,
       h: 8,
       label: "A desk drawer",
-      onClick: openDrawer,
+      onClick: needsLight(openDrawer),
     });
 
     makeHotspot(layer, {
@@ -496,7 +585,7 @@
       w: 13.8,
       h: 15,
       label: "A small chest",
-      onClick: openChest,
+      onClick: needsLight(openChest),
     });
 
     makeHotspot(layer, {
@@ -506,7 +595,7 @@
       w: 13.8,
       h: 13.5,
       label: "A warm typewriter",
-      onClick: openTypewriter,
+      onClick: needsLight(openTypewriter),
     });
 
     makeHotspot(layer, {
@@ -516,7 +605,7 @@
       w: 11,
       h: 15.5,
       label: "A gramophone",
-      onClick: openGramophone,
+      onClick: needsLight(openGramophone),
     });
 
     makeHotspot(layer, {
@@ -536,10 +625,10 @@
       w: 9.5,
       h: 5.8,
       label: "A folder of documents",
-      onClick: () => {
+      onClick: needsLight(() => {
         sfx("page");
         openJournal("archive");
-      },
+      }),
     });
 
     makeHotspot(layer, {
@@ -569,7 +658,7 @@
       w: 15,
       h: 42,
       label: "A loaded bookshelf",
-      onClick: openBooks,
+      onClick: needsLight(openBooks),
     });
 
     makeHotspot(layer, {
@@ -671,12 +760,12 @@
     saveState();
     addItem("brass-key");
     grantMemory("brass-key");
-    unlockClue("clock");
+    unlockClue("frame");
     sfx("key");
     const frame = $("#hs-frame");
     if (frame) frame.classList.add("found");
     hint(
-      "Behind the crooked frame: a small brass key. A note falls out: “the clock stopped at a quarter past three.”",
+      "Behind the crooked frame: a brass key, folded into a note. The handwriting hurries. (Journal)",
     );
   }
 
@@ -715,7 +804,23 @@
   }
 
   function openRadio() {
+    if (!state.solved.radio && !hasItem("rune-stone")) {
+      sfx("whisper");
+      openModal({
+        label: "The radio",
+        className: "radio-modal",
+        html: `
+          <p class="modal-kicker">The dial glows · the speaker does not</p>
+          <h2 class="modal-title">A Radio Holding Its Breath</h2>
+          <p class="modal-text">It hums. The needle sits between two stations and shivers when you lean in, the way a throat does before a word.</p>
+          <p class="modal-text">At the back, a small glass holder hangs open. Someone has taken out the fuse.</p>
+          <div class="modal-actions"><button class="btn ghost" type="button" data-close>Leave it humming</button></div>
+        `,
+      });
+      return;
+    }
     if (!state.solved.radio) {
+      removeItem("rune-stone");
       state.solved.radio = true;
       saveState();
       unlockClue("radio");
@@ -726,35 +831,38 @@
       sfx("whisper");
     }
     openModal({
-      label: "Radio transcript",
+      label: "Radio broadcast",
       className: "radio-modal",
       html: `
-        <p class="modal-kicker">Frequency 41.21 · between stations</p>
-        <h2 class="modal-title">The Radio</h2>
+        <p class="modal-kicker">The fuse clicks home · the night operator is on the air</p>
+        <h2 class="modal-title">Station Identification</h2>
         <div class="radio-visual" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <p class="modal-text transcript">“Four walls. Two shards. One memory. The rest is wallpaper.”</p>
-        <p class="modal-text transcript">“The gate has a number. The number is pinned.”</p>
-        <p class="modal-hint">A clue has been added to your journal.</p>
-        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Turn the dial</button></div>
+        <p class="modal-text transcript">“…if you can hear this, count the house. It counts too, so be quicker.”</p>
+        <p class="modal-text transcript">“First the lanterns, so it can see. Then the jars. Then every picture on the red wall. The doors last. Always the doors last.”</p>
+        <p class="modal-text transcript">Behind the voice, quite close to the microphone, a chair creaks.</p>
+        <div class="modal-actions"><button class="btn ghost" type="button" data-close>Turn it down</button></div>
       `,
     });
   }
 
   function openPoster() {
     unlockClue("safe");
+    const ic = (d, n) =>
+      `<li><svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg><span class="count-box" aria-label="${n}, number missing"></span></li>`;
     openModal({
       label: "The gate poster",
       className: "poster-modal",
       html: `
         <p class="modal-kicker">Pinned to the workshop wall</p>
-        <h2 class="modal-title">A Gate Needs a Number</h2>
-        <div class="poster-art" aria-hidden="true">
-          <svg viewBox="0 0 120 120"><path d="M60 12l44 26v48L60 112 16 86V38z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 38l44 26 44-26M60 64v48" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
-        </div>
-        <p class="modal-text">The poster shows a cube with a door cut into one face. Under it, in pencil:</p>
-        <p class="modal-quote">“The gate opened at 4121.”</p>
-        <p class="modal-text">Four digits. A wall safe in the study. The archive likes its rooms locked.</p>
-        <p class="modal-hint">A clue has been added to your journal.</p>
+        <h2 class="modal-title">How Many?</h2>
+        <ul class="count-row">
+          ${ic('<path d="M13 44V8q11-7 22 0v36zM30 27h1"/>', "Doors")}
+          ${ic('<path d="M7 9h34v30H7zM13 15h22v18H13zM24 3l-9 6M24 3l9 6"/>', "Pictures")}
+          ${ic('<path d="M14 10h20v5H14zM12 18q0-3 4-3h16q4 0 4 3v22q0 4-4 4H16q-4 0-4-4zM18 26h12v9H18z"/>', "Jars")}
+          ${ic('<path d="M24 3v6M14 16l10-7 10 7zM16 16h16v21H16zM13 37h22v5H13zM22 32q-3-5 2-10 5 5 2 10z"/>', "Lanterns")}
+        </ul>
+        <p class="modal-text">Four things from this house, printed in four worn plates, with an empty box under each. The gate behind them is drawn slightly open.</p>
+        <p class="modal-text">In pencil, at the bottom: <em>“right numbers, wrong order. ask the radio.”</em></p>
         <div class="modal-actions"><button class="btn ghost" type="button" data-close>Step back</button></div>
       `,
     });
@@ -774,9 +882,9 @@
       html: `
         <p class="modal-kicker">Specimens · languages · dead things</p>
         <h2 class="modal-title">Things in Jars</h2>
-        <p class="modal-text">A row of dusty jars. Each label is a language: <strong>Rust</strong>, <strong>C++</strong>, <strong>Go</strong>, <strong>Python</strong>, <strong>TypeScript</strong>. One jar holds a moth that is still moving.</p>
-        <p class="modal-text">Beside the jars: a dented box of matches. One match left.</p>
-        ${first ? '<p class="modal-hint">Matchbox added to your pockets. It might wake the lamp.</p>' : '<p class="modal-hint">The box is empty now.</p>'}
+        <p class="modal-text">A row of dusty jars. Each label is a language: <strong>Rust</strong>, <strong>C++</strong>, <strong>Go</strong>, <strong>Python</strong>, <strong>TypeScript</strong>. The fourth jar holds a moth. Its wings have eyes, and the eyes are open.</p>
+        <p class="modal-text">${first ? "Behind them, pushed right to the back: a box of matches. One left." : "There is a clean square in the dust where the matches were."}</p>
+        ${first ? '<p class="modal-hint">Matchbox added to your pockets.</p>' : ""}
         <div class="modal-actions"><button class="btn ghost" type="button" data-close>Leave the jars</button></div>
       `,
     });
@@ -790,7 +898,7 @@
         <p class="modal-kicker">Stencil on the side</p>
         <h2 class="modal-title">TO THE NEXT ROOM</h2>
         <p class="modal-text">The crate is nailed shut, but its top is a little loose. Stencilled letters point toward the wall behind you.</p>
-        <p class="modal-text">You can hear a faint piano through the wood.</p>
+        <p class="modal-text">You can hear a piano through the wood. It stops when you put your ear to it.</p>
         <div class="modal-actions">
           <button class="btn" type="button" id="crate-gallery">Turn to the gallery</button>
           <button class="btn ghost" type="button" data-close>Not yet</button>
@@ -816,7 +924,7 @@
         html: `
           <p class="modal-kicker">Cedar and dust</p>
           <h2 class="modal-title">An Empty Drawer</h2>
-          <p class="modal-text">The drawer is empty except for a smell of cedar and a small square imprint in the dust. Something was kept here for a long time.</p>
+          <p class="modal-text">The drawer is empty except for a smell of lamp oil and a half-moon printed in the dust. Something was kept here for a long time.</p>
           <div class="modal-actions"><button class="btn ghost" type="button" data-close>Close the drawer</button></div>
         `,
       });
@@ -838,11 +946,11 @@
       className: "note-modal",
       html: `
         <p class="modal-kicker">The key turns · the drawer opens</p>
-        <h2 class="modal-title">The First Shard</h2>
-        <p class="modal-text">Inside, wrapped in a handkerchief: a piece of something that should not be in a desk drawer.</p>
-        <div class="shard-art" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M40 8l24 22-12 42H28L16 30z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 30l24 10 24-10M40 40v32" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/></svg></div>
-        <p class="modal-text">Under it, a note in your own handwriting: <em>“one of two. the other is behind a number.”</em></p>
-        <p class="modal-hint">Cube shard I added to your pockets.</p>
+        <h2 class="modal-title">Half a Reel</h2>
+        <p class="modal-text">Inside, wrapped in a handkerchief: half a tape reel. It has been snapped down the middle, on purpose, by somebody in a hurry.</p>
+        <div class="shard-art" aria-hidden="true">${ICONS.reel}</div>
+        <p class="modal-text">The handkerchief is embroidered with a moth. It smells of lamp oil.</p>
+        <p class="modal-hint">Reel, first half, added to your pockets.</p>
         <div class="modal-actions"><button class="btn ghost" type="button" data-close>Close the drawer</button></div>
       `,
     });
@@ -852,7 +960,7 @@
   function openClock() {
     if (state.solved.clock) {
       sfx("tick");
-      hint("The clock is stopped at 03:15. It is very quiet.");
+      hint("It agrees with the photograph now. It has not moved since.");
       return;
     }
     clockTime = { h: 10, m: 10 };
@@ -861,8 +969,8 @@
       className: "clock-modal",
       html: `
         <p class="modal-kicker">The study clock</p>
-        <h2 class="modal-title">A Quarter Past</h2>
-        <p class="modal-text">The hands are loose. A note from behind the frame said the clock stopped at a quarter past three.</p>
+        <h2 class="modal-title">The Wrong Minute</h2>
+        <p class="modal-text">The hands are loose, and turn without complaint. This clock was not always wrong. Someone must have seen it right.</p>
         <div class="clock-wrap">
           <div class="clock-face" aria-hidden="true" id="clock-face">
             <span class="clock-tick t12"></span><span class="clock-tick t3"></span><span class="clock-tick t6"></span><span class="clock-tick t9"></span>
@@ -879,7 +987,7 @@
             <button type="button" class="clock-btn" data-clock="minute" data-delta="5" aria-label="Move minute hand forward five minutes">min +</button>
           </div>
           <button type="button" class="btn" id="clock-set">Set the hands</button>
-          <p class="puzzle-hint" id="clock-msg">The study is holding its breath.</p>
+          <p class="puzzle-hint" id="clock-msg">The room waits to be told when it is.</p>
         </div>
       `,
       onMount(card) {
@@ -922,7 +1030,7 @@
               closeModal();
               const mirror = $("#hs-mirror");
               if (mirror) mirror.classList.add("ready");
-              hint("The clock agrees. Behind you, the mirror clears its throat.");
+              hint("One tick, then nothing. In the mirror, something catches up with you.");
             } else if (clockTime.h === 11 && clockTime.m === 45) {
               sfx("whisper");
               msg.textContent = "The room tilts. Somewhere, a door closes backwards.";
@@ -930,7 +1038,9 @@
               setTimeout(() => face && face.classList.remove("wrong"), 500);
             } else {
               sfx("error");
-              msg.textContent = "The clock refuses. A quarter past three, not a minute earlier.";
+              msg.textContent = hasItem("old-photo")
+                ? "Not that minute. You have a picture of the right one."
+                : "Not that minute. Somebody in this room was writing things down.";
               if (face) face.classList.add("wrong");
               setTimeout(() => face && face.classList.remove("wrong"), 500);
             }
@@ -950,7 +1060,7 @@
           <h2 class="modal-title">Your Reflection Is Late</h2>
           <p class="modal-text">For half a second, the person in the mirror is still doing what you did a moment ago. Then they catch up.</p>
           <p class="modal-text">They are holding something you are not holding. You cannot see what it is.</p>
-          <p class="modal-hint">The clock on the wall has stopped. Time might be the key.</p>
+          <p class="modal-hint">Your reflection is keeping a different time.</p>
           <div class="modal-actions"><button class="btn ghost" type="button" data-close>Step away</button></div>
         `,
       });
@@ -971,14 +1081,14 @@
       className: "mirror-modal",
       html: `
         <p class="modal-kicker">The glass clears</p>
-        <h2 class="modal-title">The Other Side</h2>
-        <div class="mirror-words" aria-label="What is remembered cannot be lost">
-          <span>WHAT IS REMEMBERED</span>
-          <span>CANNOT BE LOST</span>
+        <h2 class="modal-title">It Was Holding a Fuse</h2>
+        <div class="mirror-words" aria-label="It only moves when the picture cuts">
+          <span>IT ONLY MOVES WHEN</span>
+          <span>THE PICTURE CUTS</span>
         </div>
-        <p class="modal-text">The words are written backwards on your side of the glass. When you touch the mirror, a flat black stone falls into your palm.</p>
-        <div class="rune-art" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 8v48M16 20l16 12 16-12M16 44l16-12 16 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <p class="modal-hint">Rune stone added to your pockets. The mirror is only glass again.</p>
+        <p class="modal-text">The words are breathed on the glass from the other side. Your reflection opens its hand. You look down, and yours is open too, with a small glass fuse in it.</p>
+        <p class="modal-text">Behind your reflection there is a chair. Behind you there is not.</p>
+        <div class="rune-art" aria-hidden="true">${ICONS.fuse}</div>
         <div class="modal-actions"><button class="btn ghost" type="button" data-close>Look away</button></div>
       `,
     });
@@ -990,10 +1100,9 @@
         label: "The open safe",
         className: "safe-modal",
         html: `
-          <p class="modal-kicker">4 digits · 4121</p>
+          <p class="modal-kicker">Four digits, counted</p>
           <h2 class="modal-title">The Safe Hangs Open</h2>
-          <p class="modal-text">The inside is lined with green felt. A small square of dust marks where the second shard was kept.</p>
-          <p class="modal-hint">The number came from a pinned poster: 4121.</p>
+          <p class="modal-text">The inside is lined with green felt. A half-moon in the dust marks where the reel was kept. On the inside of the door, somebody has scratched tally marks. They go on for longer than they should.</p>
           <div class="modal-actions"><button class="btn ghost" type="button" data-close>Close the door</button></div>
         `,
       });
@@ -1006,7 +1115,7 @@
       className: "keypad-modal",
       html: `
         <p class="modal-kicker">Wall safe · four digits</p>
-        <h2 class="modal-title">A Number, Pinned</h2>
+        <h2 class="modal-title">The Wall Wants a Number</h2>
         <div class="keypad-display" id="keypad-display" aria-live="polite">····</div>
         <div class="keypad-grid" id="keypad-grid">
           ${[1, 2, 3, 4, 5, 6, 7, 8, 9]
@@ -1019,7 +1128,7 @@
           <button type="button" class="keypad-key" data-key="0" aria-label="0">0</button>
           <button type="button" class="keypad-key keypad-enter" data-key="enter" aria-label="Enter">↵</button>
         </div>
-        <p class="puzzle-hint" id="keypad-msg">The gate had a number. Four digits.</p>
+        <p class="puzzle-hint" id="keypad-msg">A moth is stamped above the dial, and one word: COUNT.</p>
       `,
       onMount(card) {
         const display = $("#keypad-display", card);
@@ -1042,7 +1151,7 @@
               if (msg) msg.textContent = "The safe wants four digits.";
               return;
             }
-            if (keypadCode === "4121") {
+            if (keypadCode === houseCount()) {
               state.solved.safe = true;
               saveState();
               addItem("shard-two");
@@ -1050,7 +1159,7 @@
               unlockClue("safe");
               sfx("lock");
               closeModal();
-              hint("The safe opens. The second shard is warm from the wall.");
+              hint("The wall lets go of the second half. Behind you, wood creaks.");
               refreshHotspotStates();
             } else {
               keypadFails++;
@@ -1062,7 +1171,9 @@
               if (msg) {
                 msg.textContent =
                   keypadFails >= 3
-                    ? "Something is pinned in the workshop. A gate. A number."
+                    ? state.solved.radio
+                      ? "The voice gave an order. Walk the house and count again."
+                      : "Four digits, one for each thing on the gate poster. In what order?"
                     : "The handle does not move.";
               }
             }
@@ -1113,21 +1224,22 @@
       html: `
         <p class="modal-kicker">Still warm · the keys are depressed</p>
         <div class="letter-paper">
-          <p class="letter-date">the study, some night</p>
+          <p class="letter-date">14 July 1986 · the study · still raining</p>
+          <p class="letter-line">It only moves when the picture cuts. The room went dark for one minute, and when the light came back there was another chair. I have not looked at it directly. I have been telling myself:</p>
           <p class="letter-line">There is no point of being afraid of something.</p>
           <p class="letter-line">You either can solve it or</p>
           <p class="letter-line letter-blank ${sentenceDone ? "filled" : ""}">${
             sentenceDone ? "can't." : "___________________________"
           }</p>
-          <p class="letter-sign">P.</p>
+          <p class="letter-sign">V., night operator</p>
         </div>
-        <p class="modal-text">A photograph has fallen out of the roller. It shows this room, taken from slightly behind you. There is one more chair in the picture.</p>
+        <p class="modal-text">${first ? "A photograph slides out of the roller. It is this room, taken from behind whoever was typing." : "The page has not moved. You are almost sure there were fewer lines before."}</p>
         <p class="modal-hint">${
           sentenceDone
             ? "The sentence is finished. The keys are quiet now."
             : first
-              ? "Old photograph added to your pockets. The blank line is still waiting."
-              : "The photograph is back in your pocket. The blank line is still waiting."
+              ? "Photograph added to your pockets. The blank line is still waiting."
+              : "The blank line is still waiting."
         }</p>
         <div class="modal-actions"><button class="btn ghost" type="button" data-close>Leave the page</button></div>
       `,
@@ -1170,14 +1282,13 @@
       className: "music-modal",
       html: `
         <p class="modal-kicker">78 rpm · one record · no sleeve</p>
-        <h2 class="modal-title">A Melody With a Missing Note</h2>
+        <h2 class="modal-title">Room Tone</h2>
         <div class="record-wrap" aria-hidden="true">
           <div class="record"><span class="record-label">A SHINY CUBE</span></div>
           <div class="needle"></div>
         </div>
-        <p class="modal-text">The record plays: <strong>A, C, E, D</strong>. Then the needle runs past the last groove and keeps going for a while.</p>
-        <p class="modal-text">You can faintly hear a fifth note in the static, but it never arrives.</p>
-        <p class="modal-hint">A clue has been added to your journal. The gramophone is still spinning.</p>
+        <p class="modal-text">A few bars of something slow, and then no music at all: just this room, recorded while it was empty. Rain. The clock. The lamp.</p>
+        <p class="modal-text">Near the end of the side, wood creaks, as if somebody had sat down to listen.</p>
         <div class="modal-actions">
           <button class="btn" type="button" id="replay-record">Play it again</button>
           <button class="btn ghost" type="button" data-close>Lift the needle</button>
@@ -1194,18 +1305,18 @@
     if (document.body.classList.contains("lamp-lit")) {
       document.body.classList.remove("lamp-lit");
       sfx("click");
-      hint("The lamp goes dark. The study leans in.");
+      hint("You put the lamp out. Why would you put the lamp out?");
       return;
     }
     if (state.solved.lamp) {
       document.body.classList.add("lamp-lit");
       sfx("click");
-      hint("The wick catches again. The study is warm.");
+      hint("The wick catches. Nothing has moved. Probably.");
       return;
     }
     if (!hasItem("matchbox")) {
       sfx("error");
-      hint("A cold oil lamp. It needs a flame. Something on the workshop shelf might help.");
+      hint("An oil lamp, cold. There is still oil in it.");
       return;
     }
     removeItem("matchbox");
@@ -1213,7 +1324,9 @@
     saveState();
     document.body.classList.add("lamp-lit");
     sfx("match");
-    hint("The match catches. The study becomes a warmer room.");
+    hint(
+      "The match catches, and the room comes out of the dark all at once, as if it had been waiting behind it.",
+    );
   }
 
   function lookAtMoon() {
@@ -1228,7 +1341,7 @@
       sfx("whisper");
       roomView.classList.add("room-shift");
       setTimeout(() => roomView.classList.remove("room-shift"), 1600);
-      hint("Seven looks. The moon closes its eye. The wallpaper moves somewhere behind you.");
+      hint("Seven looks. The moon closes its eye, and the window is a switched-off screen.");
     } else if (state.moonLooks >= 7) {
       hint("The moon is only a moon now.");
     } else if (state.moonLooks % 2 === 1) {
@@ -1289,15 +1402,15 @@
     const shards = ["shard-one", "shard-two"].filter(hasItem);
     if (state.solved.chest) {
       openModal({
-        label: "The assembled cube",
+        label: "The player",
         className: "cube-modal",
         html: `
-          <p class="modal-kicker">The chest is open</p>
-          <h2 class="modal-title">The Cube</h2>
-          <div class="cube-art" aria-hidden="true"><svg viewBox="0 0 120 120"><path d="M60 12l44 26v48L60 112 16 86V38z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 38l44 26 44-26M60 64v48" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></div>
-          <p class="modal-text">The cube sits in the chest, humming at a frequency just below hearing. Its faces are warm. It is still remembering.</p>
+          <p class="modal-kicker">Stopped · rewound</p>
+          <h2 class="modal-title">The Last Broadcast</h2>
+          <div class="cube-art" aria-hidden="true">${ICONS.tape}</div>
+          <p class="modal-text">The reel sits on its spindle. There are four dents in the floorboards behind you, where a chair stood for a very long time.</p>
           <div class="modal-actions">
-            <button class="btn" type="button" id="replay-ending">Remember again</button>
+            <button class="btn" type="button" id="replay-ending">Play it again</button>
             <button class="btn ghost" type="button" data-close>Leave it be</button>
           </div>
         `,
@@ -1316,32 +1429,30 @@
     if (shards.length < 2) {
       sfx("error");
       openModal({
-        label: "The chest",
+        label: "The player",
         className: "cube-modal",
         html: `
-          <p class="modal-kicker">A cube-shaped recess</p>
-          <h2 class="modal-title">The Chest Is Not Ready</h2>
-          <div class="cube-art incomplete" aria-hidden="true"><svg viewBox="0 0 120 120"><path d="M60 12l44 26v48L60 112 16 86V38z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 6"/><path d="M16 38l44 26 44-26M60 64v48" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/></svg></div>
-          <p class="modal-text">Two shards fit into the recess. You have ${shards.length} of 2.</p>
-          <p class="modal-hint">${shards.length === 0 ? "The desk drawer and the wall safe are both locked." : "One shard still missing. The wall safe has not been opened."}</p>
+          <p class="modal-kicker">Not a chest · a machine in a chest</p>
+          <h2 class="modal-title">Something to Play It On</h2>
+          <div class="cube-art incomplete" aria-hidden="true">${ICONS.tape}</div>
+          <p class="modal-text">Under the lid is a reel-to-reel player, wired into the floor. A red light says it is recording. The spindle is empty.</p>
+          <p class="modal-hint">${shards.length === 0 ? "No tape." : "Half a tape. It will not play half a night."}</p>
           <div class="modal-actions"><button class="btn ghost" type="button" data-close>Step back</button></div>
         `,
       });
       return;
     }
     openModal({
-      label: "Assemble the cube",
+      label: "Splice the tape",
       className: "cube-modal",
       html: `
-        <p class="modal-kicker">Two shards · one shape</p>
-        <h2 class="modal-title">Complete the Cube</h2>
-        <div class="shard-pair" aria-hidden="true">
-          <svg viewBox="0 0 80 80" class="shard-left"><path d="M40 8l24 22-12 42H28L16 30z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          <svg viewBox="0 0 80 80" class="shard-right"><path d="M40 8l24 22-12 42H28L16 30z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        </div>
-        <p class="modal-text">The two fragments pull toward each other. The chest hums. Something in the room is about to be remembered.</p>
+        <p class="modal-kicker">Two halves · one night</p>
+        <h2 class="modal-title">Do Not Play to the End</h2>
+        <div class="shard-pair" aria-hidden="true">${ICONS.reel}${ICONS.reelTwo}</div>
+        <p class="modal-text">The loose ends find each other before you can line them up. The player lifts its arm. Behind you, whoever is in the chair leans forward.</p>
+        <p class="modal-text">It has been waiting since 1986 to see how this finishes.</p>
         <div class="modal-actions">
-          <button class="btn" type="button" id="assemble-cube">Place the pieces</button>
+          <button class="btn" type="button" id="assemble-cube">Play it to the end</button>
           <button class="btn ghost" type="button" data-close>Not yet</button>
         </div>
       `,
@@ -1359,7 +1470,7 @@
             sfx("assemble");
             closeModal();
             refreshHotspotStates();
-            hint("The shards join. The room goes quiet in a way it has not been quiet before.");
+            hint("The red light goes out.");
             setTimeout(startEnding, reduced ? 300 : 1400);
           });
         }
@@ -1418,26 +1529,27 @@
   function openItem(id) {
     const item = C.items[id];
     if (!item) return;
-    const usedHint =
-      id === "brass-key"
-        ? "Something in the study has a keyhole."
-        : id === "shard-one" || id === "shard-two"
-          ? "The chest in the study has a cube-shaped recess."
-          : id === "rune-stone"
-            ? "It seems to be facing the chest."
-            : id === "matchbox"
-              ? "The oil lamp on the desk is cold."
-              : id === "old-photo"
-                ? "There is one more chair in the photograph."
-                : id === "cube"
-                  ? "It has already remembered you."
-                  : "";
+    const usedHint = item.use || "";
+    // The photograph is evidence: it shows the time, it never says it.
+    const hero = item.photo
+      ? `<figure class="photo-evidence" role="img" aria-label="Photograph of the study. The wall clock's short hand is just past three and its long hand points to the three. An empty chair stands beside the desk.">
+          <svg viewBox="0 0 320 220" aria-hidden="true">
+            <rect width="320" height="220" fill="#b9a981"/><path d="M0 150H320V220H0z" fill="#6f6146"/>
+            <path d="M22 26h66v84H22zM55 26v84M22 70h66" fill="#8d8264" stroke="#2c2418" stroke-width="3"/>
+            <circle cx="206" cy="66" r="47" fill="#5a4c34"/><circle cx="206" cy="66" r="39" fill="#e6dab5" stroke="#2c2418" stroke-width="3"/>
+            <path d="M206 31v7M206 94v7M171 66h7M234 66h7" stroke="#2c2418" stroke-width="3.4"/>
+            <path d="M206 66l19.8 2.6" stroke="#2c2418" stroke-width="6" stroke-linecap="round"/><path d="M206 66h30" stroke="#2c2418" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M78 146h150v9H78zM88 155v50M218 155v50M120 146v-22h44v22M128 124v-16h28v16" fill="#453a27" stroke="#2c2418" stroke-width="3"/>
+            <path d="M262 212v-44M300 212v-44M258 168h46M264 168v-58q17-9 34 0v58M264 126h34M264 140h34" fill="none" stroke="#1d170f" stroke-width="5"/>
+            <path d="M0 0h320v220H0z" fill="url(#pv)"/><defs><radialGradient id="pv"><stop offset=".5" stop-color="#1a1208" stop-opacity="0"/><stop offset="1" stop-color="#1a1208" stop-opacity=".72"/></radialGradient></defs>
+          </svg></figure>`
+      : `<div class="item-hero">${item.icon || ""}</div>`;
     openModal({
       label: `Inspect ${item.name}`,
       className: "item-modal",
       html: `
         <p class="modal-kicker">In your pockets</p>
-        <div class="item-hero">${item.icon || ""}</div>
+        ${hero}
         <h2 class="modal-title">${item.name}</h2>
         <p class="modal-text">${item.description}</p>
         <p class="modal-whisper">${item.lore}</p>
@@ -1699,29 +1811,28 @@
   }
 
   function contextualHint() {
-    const hasKey = hasItem("brass-key");
-    if (!state.solved.frame && !hasKey && !state.solved.drawer) {
-      return "The workshop frame hangs crooked. Crooked things keep small secrets.";
+    const s = state.solved;
+    const lit = document.body.classList.contains("lamp-lit");
+    if (!s.lamp && !hasItem("matchbox")) {
+      return "Nothing can be read in the dark. Look behind the jars in the workshop.";
     }
-    if (hasKey && !state.solved.drawer) {
-      return "A brass key wants a lock. The study desk has a drawer with a keyhole.";
+    if (!s.lamp) return "You have one match. The study has one lamp.";
+    if (!lit) return "Light the lamp again. Please.";
+    if (!s.typewriter)
+      return "The operator was typing when it happened. The page is still in the machine.";
+    if (!s.clock)
+      return "Open your pockets and look at the photograph. Look at the wall in it, not the chair.";
+    if (!s.mirror) return "The clock is right now. Your reflection was waiting for that.";
+    if (!s.radio) return "The fuse came out of something that hums, in the workshop.";
+    if (!s.drawer && !hasItem("brass-key")) {
+      return "The workshop frame hangs crooked. The operator hid something behind it.";
     }
-    if (state.solved.drawer && !state.solved.clock) {
-      return "The note behind the frame mentioned a quarter past three. The study clock disagrees.";
+    if (!s.drawer) return "A desk key. There is one desk.";
+    if (!s.safe) {
+      return "The poster says what to count. The radio says in what order. Lanterns are on the veranda, by the doors.";
     }
-    if (state.solved.clock && !state.solved.mirror) {
-      return "The clock agrees now. The mirror in the study is listening.";
-    }
-    if (state.solved.mirror && !state.solved.safe) {
-      return "Four digits. The poster pinned in the workshop was not pinned for decoration.";
-    }
-    if (hasItem("shard-one") && !hasItem("shard-two") && !state.solved.safe) {
-      return "One shard is still missing. The wall safe in the study is the only locked thing left.";
-    }
-    if (hasItem("shard-one") && hasItem("shard-two") && !state.solved.chest) {
-      return "Two shards. The study chest has a cube-shaped recess.";
-    }
-    return "The room is fond of secrets. Walk all four walls, look at what is out of place, and listen to the quiet.";
+    if (!s.chest) return "Both halves. The chest in the study is not a chest.";
+    return "The tape is over. Anything you find now, you find for yourself.";
   }
 
   function openHelp() {
@@ -1729,8 +1840,8 @@
       label: "How to explore",
       className: "help-modal",
       html: `
-        <p class="modal-kicker">A small instruction manual</p>
-        <h2 class="modal-title">How to Walk Through a Room</h2>
+        <p class="modal-kicker">Notes for the next operator</p>
+        <h2 class="modal-title">If You Are Reading This, Keep the Lamp Lit</h2>
         <ul class="help-list">
           ${C.help.map((h) => `<li>${h}</li>`).join("")}
           <li>Mouse, touch and keyboard all work. The room is old, but not that old.</li>
@@ -1875,7 +1986,7 @@
           ${e.lines.map((line) => `<p class="ending-line">${line}</p>`).join("")}
         </div>
         <div class="ending-message" hidden>
-          <p class="ending-kicker">the archive is complete</p>
+          <p class="ending-kicker">a shiny cube · night broadcast</p>
           <h2>${e.title}</h2>
           <p class="ending-body">${e.message}</p>
           <p class="ending-after">${e.afterword}</p>
@@ -1954,13 +2065,21 @@
       endingEl.hidden = true;
       endingEl.innerHTML = "";
     }, 500);
-    hint("The cube is still here. Type a word if you remember one.", 6000);
+    hint("The chair is gone. The rain is only rain.", 6000);
     resumeMemoryToasts();
   }
 
   /* ---------------------------------------------------------- hotspot states */
 
+  function updateTape() {
+    const clock = $("#tape-clock");
+    if (clock) clock.textContent = state.solved.clock ? "AM 3:15" : "AM --:--";
+    const mode = $("#tape-mode");
+    if (mode) mode.textContent = state.solved.chest ? "■ STOP" : "● REC";
+  }
+
   function refreshHotspotStates() {
+    updateTape();
     const frame = $("#hs-frame");
     if (frame && state.solved.frame) frame.classList.add("found");
     const clockSolved = $("#wall-clock-solved");
@@ -2025,7 +2144,7 @@
     }
   }
 
-  const TYPED_SECRETS = ["cube", "lake", "remember", "prakyath"];
+  const TYPED_SECRETS = ["cube", "static", "remember", "prakyath"];
 
   function isTypingSecretWord(buf) {
     if (!buf) return false;
@@ -2044,13 +2163,13 @@
       typed = "";
       sfx("whisper");
       hint("The cube hears its name. Somewhere, a face turns toward you.", 4800);
-    } else if (word.endsWith("lake")) {
+    } else if (word.endsWith("static")) {
       typed = "";
-      unlockClue("lake");
+      unlockClue("static");
       sfx("whisper");
       roomView.classList.add("ripple");
       setTimeout(() => roomView.classList.remove("ripple"), 1400);
-      hint("You typed LAKE. Behind the wallpaper, water moves.", 4800);
+      hint("Dead air. Every moth on the wall turns to face you.", 4800);
     } else if (word.endsWith("remember")) {
       typed = "";
       if (state.endingSeen) {
@@ -2132,6 +2251,7 @@
   }
 
   function onRoomChange(ev) {
+    placeChair(ev.detail);
     updateLayers(ev.detail);
     updateLocation(ev.detail);
     refreshHotspotStates();
@@ -2169,6 +2289,7 @@
     if (started) return;
     started = true;
     hud.hidden = false;
+    updateTape();
     updateJournalCount();
     renderInventory();
     updateSoundUI();
@@ -2176,6 +2297,7 @@
     updateLocation(window.Room ? window.Room.getState() : null);
     refreshHotspotStates();
     if (state.solved.lamp) document.body.classList.add("lamp-lit");
+    placeChair(window.Room ? window.Room.getState() : null);
     if (window.CubeAudio) window.CubeAudio.init();
     initAudioGesture();
     scheduleAmbient();
@@ -2188,9 +2310,9 @@
 
     const seenEnding = state.endingSeen || state.solved.chest;
     if (seenEnding && hasItem("cube")) {
-      hint("The cube is assembled. The study chest is still warm.", 5000);
+      hint("The tape is over. The house is only a house. Stay as long as you like.", 5000);
     } else {
-      hint("Turn with the arrows. Look at everything that seems out of place.", 5200);
+      hint("14 July 1986. The power is out, and something here is still recording.", 6200);
     }
   }
 

@@ -3,8 +3,8 @@ import importlib, os, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, "..", "..", "images")
-JOBS = {"study": [("study", "build", "wall-study")], "workshop": [("workshop", "build", "wall-workshop")],
-        "gallery": [("gallery", "build", "wall-gallery")], "doors": [("doors", "wall", "wall-doors"), ("doors", "yt", "door-yt"), ("doors", "li", "door-linkedin"), ("doors", "gh", "door-github")],
+JOBS = {"study": [("study", "build", "wall-study"), ("study", "unlit", "wall-study-dark")], "workshop": [("workshop", "build", "wall-workshop")],
+        "gallery": [("gallery", "build", "wall-gallery")], "doors": [("doors", "wall", "wall-doors"), ("doors", "yt", "door-yt"), ("doors", "li", "door-linkedin"), ("doors", "gh", "door-github"), ("doors", "chair", "chair"), ("doors", "sitter", "chair-sitter")],
         "ceiling": [("ceiling", "build", "ceiling")]}
 with sync_playwright() as p:
     b = p.chromium.launch()
