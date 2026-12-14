@@ -13,7 +13,7 @@
 
 ```yaml
 name     : Prakyath P Nayak
-degree   : BTech Computer Science — PES University, RR Campus, Bengaluru
+degree   : BTech Computer Science, PES University, RR Campus, Bengaluru
 cgpa     : 9.00 / 10.00
 focus    : [ low-level systems, bipedal locomotion, high-performance computing, UI/UX design ]
 building : [ Ambara, Joduga, Cassie RL Control ]

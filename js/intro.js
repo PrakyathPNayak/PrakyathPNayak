@@ -8,7 +8,7 @@
  *
  * Perspective: true 2-point. Vertical edges stay vertical (object only yaws;
  * the tiny rest tilt is ~6 degrees so the top face reads). The horizon line
- * — and therefore both vanishing points — sits just below the bottom edge,
+ * and therefore both vanishing points, sits just below the bottom edge,
  * so receding left/right edges converge toward VP markers at the bottom.
  *
  * Next step hook: listen for `intro:complete`, or use
@@ -175,7 +175,7 @@
     });
 
     // soft depth cue: only the 3 edges meeting at the single farthest
-    // vertex draw dimmer — the exact hidden set for a convex cube.
+    // vertex draw dimmer: the exact hidden set for a convex cube.
     const lw = Math.max(1, size * 0.012);
     const deepest = sp.reduce((bi, p, i) => (p[2] > sp[bi][2] ? i : bi), 0);
     const isBack = (e) => e[0] === deepest || e[1] === deepest;
@@ -407,7 +407,7 @@
     // the rotate overlay, never dismiss the intro behind it.
     if (document.body.classList.contains("needs-rotate")) return;
     done = true;
-    // Go immersive synchronously inside the dismiss gesture — awaiting here
+    // Go immersive synchronously inside the dismiss gesture: awaiting here
     // would lose transient activation and the browser would reject.
     if (window.Mobile && typeof window.Mobile.enterImmersive === "function") {
       window.Mobile.enterImmersive();
@@ -433,6 +433,17 @@
   window.addEventListener("touchstart", complete, { passive: true });
   window.addEventListener("keydown", complete);
   overlay.focus({ preventScroll: true });
+
+  // Accessibility / deep-link helper: `?skipintro` or `#room` opens straight
+  // into the archive (also useful for screenshots and returning visitors).
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("skipintro") || window.location.hash === "#room") {
+      window.setTimeout(complete, 700);
+    }
+  } catch {
+    /* URLSearchParams unavailable: stay with the intro */
+  }
 
   window.Intro = {
     onComplete(fn) {

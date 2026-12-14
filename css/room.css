@@ -25,10 +25,9 @@
   --door-h: 56;
   --door-base: 2;
   --door-lift: 90;
-  --door-gap: 90;
-  --door-yt: 0.5;
-  --door-in: 33;
-  --door-gh: 65.5;
+  --door-yt: 21.979;
+  --door-in: 49.792;
+  --door-gh: 77.604;
   box-shadow:
     0 0 0 1px rgba(242, 232, 201, 0.14),
     0 0 70px rgba(0, 0, 0, 0.95),
@@ -66,7 +65,7 @@
   pointer-events: none;
 }
 
-/* ---------- doors (wall 1): RGBA art with soft shadow ---------- */
+/* ---------- doors (wall 0): arched SVG art with soft shadow ---------- */
 
 .doors {
   position: absolute;
@@ -90,18 +89,20 @@
   border: none;
   background: transparent;
   cursor: pointer;
+  transform: translateX(-50%);
 }
 
 .door img {
   height: 100%;
   width: auto;
   display: block;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.5)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
   transition: filter 0.2s ease;
 }
 
 .door:hover img {
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45)) brightness(1.07);
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35))
+    brightness(1.06) saturate(1.04);
 }
 
 .door:focus-visible {
@@ -110,15 +111,18 @@
 }
 
 .door-yt {
-  left: calc(var(--door-yt) * 1% + var(--door-gap) * 1px);
+  left: calc(var(--door-yt) * 1%);
+  --door-glow: 179, 58, 58;
 }
 
 .door-in {
   left: calc(var(--door-in) * 1%);
+  --door-glow: 46, 111, 153;
 }
 
 .door-gh {
-  left: calc(var(--door-gh) * 1% - var(--door-gap) * 1px);
+  left: calc(var(--door-gh) * 1%);
+  --door-glow: 107, 62, 151;
 }
 
 /* ---------- gallery (wall 3 / ART_WALL): framed art and playable videos ---------- */
@@ -148,62 +152,81 @@
 }
 
 .frame:focus-visible {
-  outline: 2px solid #a89473;
-  outline-offset: 3px;
+  outline: 2px solid #b3935c;
+  outline-offset: 4px;
 }
 
-/* Physical pale wood picture frame moulding: natural birch/oak bevels, zero glow */
+/* Carved walnut frame moulding with a warm brass inner fillet. */
 .frame-housing {
   position: relative;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  background: linear-gradient(145deg, #e4d6bf 0%, #dac7ab 50%, #cdb595 100%);
-  padding: clamp(3px, 0.45vw, 6px);
+  background:
+    linear-gradient(140deg, rgba(236, 204, 150, 0.22) 0%, rgba(236, 204, 150, 0) 20%),
+    linear-gradient(320deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 32%),
+    linear-gradient(145deg, #523a27 0%, #372719 50%, #22160f 100%);
+  padding: clamp(7px, 0.8vw, 12px);
   border-radius: 2px;
-  border: clamp(2px, 0.35vw, 5px) solid #c5b090;
-  border-top-color: #ede2d0;
-  border-bottom-color: #b39b7a;
-  border-left-color: #dfd1bb;
-  border-right-color: #beaa8b;
+  border: clamp(1px, 0.16vw, 2px) solid #120b07;
   outline: none;
   box-shadow:
-    0 8px 18px rgba(0, 0, 0, 0.45),
-    0 2px 5px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+    0 16px 32px rgba(0, 0, 0, 0.62),
+    0 5px 12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(231, 199, 143, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.75),
+    inset 1px 0 0 rgba(231, 199, 143, 0.14),
+    inset -1px 0 0 rgba(0, 0, 0, 0.6);
   transition:
     transform 0.2s ease,
-    border-color 0.2s ease,
     box-shadow 0.2s ease;
+}
+
+.frame-housing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background:
+    linear-gradient(135deg, rgba(255, 236, 196, 0.1), transparent 26%),
+    linear-gradient(315deg, rgba(0, 0, 0, 0.34), transparent 38%);
+  pointer-events: none;
 }
 
 .frame:hover .frame-housing {
   transform: translateY(-2px);
-  border-color: #cebba0;
-  border-top-color: #f4ecdf;
-  border-bottom-color: #beaa8b;
   box-shadow:
-    0 12px 24px rgba(0, 0, 0, 0.55),
-    0 3px 7px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    0 20px 38px rgba(0, 0, 0, 0.7),
+    0 6px 14px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(243, 214, 160, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+    inset 1px 0 0 rgba(243, 214, 160, 0.18),
+    inset -1px 0 0 rgba(0, 0, 0, 0.65);
 }
 
-/* Natural pale wood variations across pieces */
+/* Hero piece: a wider carved moulding. */
 .frame-drawing-1 .frame-housing {
-  /* Hero piece: slightly wider natural pale oak profile */
-  padding: clamp(4px, 0.55vw, 8px);
-  border-width: clamp(3px, 0.45vw, 6px);
+  padding: clamp(9px, 1vw, 15px);
+  background:
+    linear-gradient(140deg, rgba(240, 206, 152, 0.2) 0%, rgba(240, 206, 152, 0) 22%),
+    linear-gradient(320deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 34%),
+    linear-gradient(145deg, #553c26 0%, #382619 52%, #24160e 100%);
 }
 
+/* Warm mahogany accent for the golden study. */
 .frame-drawing-5 .frame-housing {
-  /* Accent piece: pale ash wood tone */
-  background: linear-gradient(145deg, #eee3ce 0%, #e0d1b6 100%);
+  background:
+    linear-gradient(140deg, rgba(243, 208, 152, 0.2) 0%, rgba(243, 208, 152, 0) 24%),
+    linear-gradient(320deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 36%),
+    linear-gradient(145deg, #5e4327 0%, #3f2b19 55%, #27170e 100%);
 }
 
+/* Video frames: near-ebony casing with the same brass lip. */
 .frame-video .frame-housing {
-  /* Matching pale wood casing for display frames */
-  background: linear-gradient(145deg, #dfd0b7 0%, #d2c0a4 100%);
+  background:
+    linear-gradient(140deg, rgba(226, 193, 138, 0.14) 0%, rgba(226, 193, 138, 0) 20%),
+    linear-gradient(320deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 34%),
+    linear-gradient(145deg, #3d2c1d 0%, #291c12 52%, #180f09 100%);
 }
 
 /* Inner passe-partout / mat: holds the art or video player */
@@ -212,14 +235,23 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  background: #0d0e10;
+  background: #0b0c0d;
   border-radius: 1px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow:
-    inset 0 1px 4px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(198, 163, 104, 0.5),
+    inset 0 1px 5px rgba(0, 0, 0, 0.85),
+    inset 0 0 1px rgba(0, 0, 0, 0.9);
+  transition: box-shadow 0.2s ease;
+}
+
+.frame:hover .frame-mat {
+  box-shadow:
+    0 0 0 1px rgba(214, 178, 116, 0.62),
+    inset 0 1px 5px rgba(0, 0, 0, 0.85),
     inset 0 0 1px rgba(0, 0, 0, 0.9);
 }
 
@@ -243,13 +275,15 @@
   transform: translate(-50%, -50%);
   width: clamp(28px, 3.8vw, 42px);
   height: clamp(28px, 3.8vw, 42px);
-  background: rgba(16, 16, 18, 0.78);
-  border: 1.5px solid rgba(245, 235, 220, 0.65);
+  background: rgba(12, 10, 8, 0.8);
+  border: 1px solid rgba(203, 170, 108, 0.7);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition:
     background 0.2s ease,
     transform 0.2s ease,
@@ -260,19 +294,19 @@
 .frame-video .play-badge svg {
   width: 44%;
   height: 44%;
-  fill: #f5ede0;
+  fill: #f2e5c9;
   margin-left: 2px;
   transition: fill 0.2s ease;
 }
 
 .frame-video:hover .play-badge {
-  background: rgba(16, 16, 18, 0.94);
-  border-color: #ffffff;
+  background: rgba(18, 14, 10, 0.95);
+  border-color: #e0c48d;
   transform: translate(-50%, -50%) scale(1.08);
 }
 
 .frame-video:hover .play-badge svg {
-  fill: #ffffff;
+  fill: #f7ecd4;
 }
 
 /* Embedded YouTube player inside frame-mat */
@@ -362,14 +396,20 @@
    while zoomed into its door. */
 .door-tag {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 92px;
+  right: 20px;
   margin: 0;
-  padding: 0.55em 1em;
-  background: #000;
-  color: #fff;
-  font-family: "Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
-  font-size: clamp(20px, 3.4vw, 30px);
+  padding: 0.5em 0.9em 0.45em;
+  background: rgba(10, 12, 9, 0.9);
+  border: 1px solid rgba(200, 169, 110, 0.38);
+  border-radius: 6px;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #ecdfc2;
+  font-family: "Special Elite", "Courier New", monospace;
+  font-size: clamp(14px, 1.5vw, 19px);
+  letter-spacing: 0.02em;
   opacity: 0;
   transform: translateX(8px);
   transition:

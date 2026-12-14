@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <radialGradient id="plaster" cx=".5" cy=".48" r=".72">
+      <stop offset="0" stop-color="#7c674d"/>
+      <stop offset=".55" stop-color="#5b4a34"/>
+      <stop offset="1" stop-color="#392e22"/>
+    </radialGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#927b5a"/>
+      <stop offset=".5" stop-color="#5a4630"/>
+      <stop offset="1" stop-color="#2c2218"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe1a3" stop-opacity=".24"/>
+      <stop offset=".55" stop-color="#ffe1a3" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ffe1a3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx=".5" cy=".5" r=".75">
+      <stop offset=".58" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".48"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="19"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".07"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="multiply"/>
+    </filter>
+    <filter id="roseShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".5"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#plaster)"/>
+  <rect width="1920" height="1080" fill="url(#centerGlow)"/>
+
+  <!-- perimeter molding -->
+  <path d="M0 0H1920V1080H0Z M34 34H1886V1046H34Z" fill="#15110c" fill-rule="evenodd"/>
+  <path d="M34 34H1886V1046H34Z M78 78H1842V1002H78Z" fill="url(#frame)" fill-rule="evenodd"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M34 34H1886V1046H34Z" stroke="#a28a61" stroke-width="3" opacity=".4"/>
+    <path d="M78 78H1842V1002H78Z" stroke="#0d0a07" stroke-width="4" opacity=".75"/>
+    <path d="M90 90H1830V990H90Z" stroke="#c0a678" stroke-width="1.4" opacity=".22"/>
+    <path d="M34 34L78 78M1886 34L1842 78M34 1046L78 1002M1886 1046L1842 1002" stroke="#0d0a07" stroke-width="3" opacity=".5"/>
+  </g>
+
+  <!-- central ceiling rose -->
+  <g filter="url(#roseShadow)">
+    <circle cx="960" cy="540" r="238" fill="#3a2d21" opacity=".55"/>
+    <circle cx="960" cy="540" r="224" fill="none" stroke="#8b7553" stroke-width="2" opacity=".4"/>
+    <circle cx="960" cy="540" r="194" fill="none" stroke="#6f5a3e" stroke-width="3" opacity=".55"/>
+    <circle cx="960" cy="540" r="160" fill="#4d3d2c" opacity=".5"/>
+    <circle cx="960" cy="540" r="126" fill="none" stroke="#9a825d" stroke-width="1.6" opacity=".35"/>
+    <g fill="none" stroke="#8f7756" stroke-width="1.4" opacity=".3">
+      <path d="M960 326c24 34 24 62 0 96-24-34-24-62 0-96z"/>
+      <path d="M960 754c-24-34-24-62 0-96 24 34 24 62 0 96z"/>
+      <path d="M746 540c34-24 62-24 96 0-34 24-62 24-96 0z"/>
+      <path d="M1174 540c-34 24-62 24-96 0 34-24 62-24 96 0z"/>
+      <path d="M808 388c30 14 46 38 46 68-30-14-46-38-46-68z"/>
+      <path d="M1112 692c-30-14-46-38-46-68 30 14 46 38 46 68z"/>
+      <path d="M808 692c30-14 46-38 46-68-30 14-46 38-46 68z"/>
+      <path d="M1112 388c-30 14-46 38-46 68 30-14 46-38 46-68z"/>
+    </g>
+    <circle cx="960" cy="540" r="86" fill="#2a2118" opacity=".55"/>
+  </g>
+
+  <!-- hairline cracks -->
+  <g fill="none" stroke="#241d16" stroke-width="1.2" opacity=".5">
+    <path d="M250 190l38 22 14 34-18 40 10 42"/>
+    <path d="M1648 860l-34-16-12-40 22-28-8-36"/>
+    <path d="M1560 214l22 30-10 26"/>
+  </g>
+
+  <rect width="1920" height="1080" fill="url(#vignette)"/>
+  <rect width="1920" height="1080" filter="url(#grain)" opacity=".6"/>
+</svg>

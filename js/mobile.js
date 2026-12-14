@@ -77,7 +77,7 @@
     try {
       const out = req.call(el);
       // iOS Safari's webkitRequestFullscreen on non-video elements throws
-      // synchronously or returns undefined — normalise both.
+      // synchronously or returns undefined: normalise both.
       return out && typeof out.catch === "function" ? out : Promise.resolve(out);
     } catch (err) {
       return Promise.reject(err);
@@ -115,7 +115,7 @@
         }
       }
     } catch {
-      /* orientation lock unsupported (e.g. iOS Safari) — rotate prompt covers it */
+      /* orientation lock unsupported (e.g. iOS Safari): rotate prompt covers it */
     }
     return Promise.resolve();
   }

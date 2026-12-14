@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4d6b4c"/>
+      <stop offset=".55" stop-color="#5f7d59"/>
+      <stop offset="1" stop-color="#4a5f45"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#26352a" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#26352a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="side2" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#1d2a20" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#1d2a20" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a865a"/>
+      <stop offset="1" stop-color="#605e3e"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6c4b30"/>
+      <stop offset=".5" stop-color="#573a25"/>
+      <stop offset="1" stop-color="#3c2718"/>
+    </linearGradient>
+    <linearGradient id="cork" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b58a5b"/>
+      <stop offset=".5" stop-color="#a67a4d"/>
+      <stop offset="1" stop-color="#8c6239"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6d8b8"/>
+      <stop offset="1" stop-color="#c9b68e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe6a8" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#f4c96a" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#f4c96a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx=".5" cy=".46" r=".75">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </radialGradient>
+    <pattern id="damask" width="96" height="96" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#d7e3c4" stroke-width="1.1" opacity=".12">
+        <path d="M48 12c8 10 8 18 0 26-8-8-8-16 0-26z"/>
+        <path d="M48 84c-8-10-8-18 0-26 8 8 8 16 0 26z"/>
+        <path d="M18 48c10-8 18-8 26 0-8 8-16 8-26 0z"/>
+        <path d="M78 48c-10 8-18 8-26 0 8-8 16-8 26 0z"/>
+        <circle cx="48" cy="48" r="3"/>
+      </g>
+    </pattern>
+    <pattern id="corkgrain" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="6" r="1" fill="#5e3e22" opacity=".35"/>
+      <circle cx="15" cy="4" r="1.4" fill="#c99c69" opacity=".4"/>
+      <circle cx="20" cy="14" r="1" fill="#5e3e22" opacity=".3"/>
+      <circle cx="9" cy="18" r="1.2" fill="#c99c69" opacity=".35"/>
+      <circle cx="2" cy="21" r=".8" fill="#5e3e22" opacity=".3"/>
+    </pattern>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".055"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="multiply"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+    <filter id="softSmall" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000" flood-opacity=".5"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#wall)"/>
+  <rect width="1920" height="1080" fill="url(#damask)"/>
+  <rect width="150" height="1080" fill="url(#side)"/>
+  <rect x="1770" width="150" height="1080" fill="url(#side2)"/>
+
+  <!-- baseboard + floor -->
+  <rect y="930" width="1920" height="34" fill="#b7b3a1"/>
+  <rect y="930" width="1920" height="6" fill="#e1ddcb"/>
+  <rect y="948" width="1920" height="16" fill="#8f8b79"/>
+  <rect y="964" width="1920" height="116" fill="url(#floor)"/>
+  <g stroke="#4f4d33" stroke-width="2" opacity=".55">
+    <path d="M0 1002h1920M0 1042h1920"/>
+    <path d="M240 964v116M560 964v116M900 964v116M1240 964v116M1600 964v116"/>
+  </g>
+  <g stroke="#a5a272" stroke-width="1" opacity=".25">
+    <path d="M300 1004v38M1050 1004v38M1500 1044v34"/>
+  </g>
+
+  <!-- hanging bulb -->
+  <g filter="url(#softSmall)">
+    <path d="M300 0v170" stroke="#1d1b17" stroke-width="5"/>
+    <path d="M275 210c0-18 11-32 25-32s25 14 25 32z" fill="#2c2a25"/>
+    <circle cx="300" cy="226" r="17" fill="#f7d98d"/>
+    <circle cx="300" cy="226" r="30" fill="url(#glow)"/>
+  </g>
+
+  <!-- tilted frame with a small strange painting -->
+  <g transform="rotate(-6 235 750)" filter="url(#soft)">
+    <rect x="120" y="590" width="230" height="310" fill="#3a2819"/>
+    <rect x="124" y="594" width="222" height="302" fill="none" stroke="#8a6c42" stroke-width="1.5" opacity=".55"/>
+    <rect x="130" y="600" width="210" height="290" fill="#20150e"/>
+    <rect x="134" y="604" width="202" height="282" fill="none" stroke="#c6a368" stroke-width="1.2" opacity=".6"/>
+    <rect x="150" y="620" width="170" height="250" fill="#2a2d28"/>
+    <path d="M120 590h230" stroke="#5c422a" stroke-width="3" opacity=".5"/>
+    <path d="M180 810l35-90 32 48 30-70 43 112z" fill="#5a6353"/>
+    <rect x="238" y="700" width="34" height="34" fill="#151713" stroke="#8d846a" stroke-width="1.5"/>
+    <circle cx="255" cy="717" r="4" fill="#c8b273"/>
+    <path d="M208 680c0-16 12-28 27-28s27 12 27 28-12 28-27 28-27-12-27-28z" fill="none" stroke="#8d846a" stroke-width="1.4"/>
+    <circle cx="235" cy="680" r="5" fill="#8d846a"/>
+    <rect x="120" y="890" width="230" height="10" fill="#24170d"/>
+  </g>
+  <!-- key glint behind frame -->
+  <g opacity=".9">
+    <path d="M338 866l26-26M354 878l26-26" stroke="#c9a75a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="334" cy="870" r="5" fill="none" stroke="#c9a75a" stroke-width="2.4"/>
+  </g>
+
+  <!-- corkboard -->
+  <g filter="url(#soft)">
+    <rect x="440" y="190" width="900" height="520" rx="4" fill="#5b3d24"/>
+    <rect x="456" y="206" width="868" height="488" fill="url(#cork)"/>
+    <rect x="456" y="206" width="868" height="488" fill="url(#corkgrain)"/>
+    <rect x="456" y="206" width="868" height="488" fill="none" stroke="#3d2917" stroke-width="4" opacity=".6"/>
+  </g>
+  <!-- red thread connecting pins -->
+  <g stroke="#8f3d3a" stroke-width="2.2" opacity=".75" fill="none">
+    <path d="M560 300L900 420L1240 330L1040 560L650 520Z"/>
+    <path d="M900 420L980 270M1040 560L1230 620"/>
+  </g>
+  <g fill="#c8b273">
+    <circle cx="560" cy="300" r="5"/><circle cx="900" cy="420" r="5"/>
+    <circle cx="1240" cy="330" r="5"/><circle cx="1040" cy="560" r="5"/>
+    <circle cx="650" cy="520" r="5"/><circle cx="980" cy="270" r="5"/>
+    <circle cx="1230" cy="620" r="5"/>
+  </g>
+  <!-- torn note pinned above board -->
+  <g transform="rotate(2 1080 220)" filter="url(#softSmall)">
+    <path d="M960 214l240-6 4 46-242 6z" fill="url(#paper)"/>
+    <path d="M986 232h150M986 244h116" stroke="#6d5a3c" stroke-width="2" opacity=".7"/>
+    <circle cx="968" cy="226" r="4" fill="#8f3d3a"/>
+  </g>
+
+  <!-- poster: the gate -->
+  <g transform="translate(0 -85) rotate(1.5 1540 330)" filter="url(#soft)">
+    <rect x="1400" y="150" width="280" height="350" fill="#2a2118"/>
+    <rect x="1412" y="162" width="256" height="326" fill="url(#paper)"/>
+    <text x="1540" y="210" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="#3e3122" letter-spacing="2">A SHINY CUBE</text>
+    <text x="1540" y="236" text-anchor="middle" font-family="Georgia, serif" font-size="15" fill="#6d5a3c" letter-spacing="4">MEMORY ARCHIVE</text>
+    <g transform="translate(1540 330)">
+      <path d="M-58-40l58-34 58 34v80L0 108-58 40z" fill="none" stroke="#3e3122" stroke-width="3"/>
+      <path d="M-58-40L0-6 58-40M0-6v114" fill="none" stroke="#3e3122" stroke-width="2"/>
+    </g>
+    <text x="1540" y="448" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#6d5a3c" letter-spacing="2">THE GATE OPENED AT 4121</text>
+    <circle cx="1540" cy="180" r="4" fill="#8f3d3a"/>
+  </g>
+
+  <!-- shelf and jars -->
+  <g filter="url(#softSmall)">
+    <rect x="1380" y="510" width="440" height="18" fill="url(#wood)"/>
+    <rect x="1396" y="528" width="12" height="22" fill="#3d2917"/>
+    <rect x="1792" y="528" width="12" height="22" fill="#3d2917"/>
+  </g>
+  <g filter="url(#softSmall)">
+    <path d="M1440 430h54l8 80h-70z" fill="#6e7d6a" opacity=".8"/>
+    <rect x="1448" y="418" width="38" height="16" fill="#3e4a3b"/>
+    <path d="M1524 452h40l6 58h-52z" fill="#8c8a61" opacity=".8"/>
+    <rect x="1531" y="442" width="26" height="12" fill="#4a4630"/>
+    <path d="M1690 444c0 0 44-4 44 28 0 26-24 38-44 38s-44-12-44-38c0-32 44-28 44-28z" fill="#5e6f68" opacity=".7"/>
+    <path d="M1682 428h16v18h-16z" fill="#3c4a44"/>
+    <path d="M1744 456h34v54h-34z" fill="#7c6b4c" opacity=".75"/>
+    <path d="M1750 448h22v10h-22z" fill="#4a3f2c"/>
+  </g>
+
+  <!-- little table + radio -->
+  <g filter="url(#soft)">
+    <rect x="1390" y="700" width="400" height="22" fill="url(#wood)"/>
+    <rect x="1404" y="722" width="18" height="196" fill="#3a2718"/>
+    <rect x="1758" y="722" width="18" height="196" fill="#3a2718"/>
+    <rect x="1422" y="742" width="336" height="12" fill="#2c1c10" opacity=".7"/>
+  </g>
+  <g filter="url(#softSmall)">
+    <rect x="1450" y="596" width="230" height="104" rx="8" fill="#3b3327"/>
+    <rect x="1462" y="608" width="118" height="80" rx="4" fill="#241d15"/>
+    <g stroke="#7a6b4b" stroke-width="2.5">
+      <path d="M1474 618h94M1474 634h94M1474 650h94M1474 666h94"/>
+    </g>
+    <circle cx="1626" cy="626" r="12" fill="#201a13" stroke="#8e7b57" stroke-width="2"/>
+    <circle cx="1660" cy="626" r="12" fill="#201a13" stroke="#8e7b57" stroke-width="2"/>
+    <circle cx="1626" cy="662" r="9" fill="#201a13" stroke="#8e7b57" stroke-width="2"/>
+    <path d="M1600 700l34-10v6l-34 10z" fill="#191510"/>
+  </g>
+
+  <!-- crate + cans -->
+  <g filter="url(#soft)">
+    <rect x="1630" y="846" width="220" height="94" fill="#6b4b2f"/>
+    <g stroke="#3e2a19" stroke-width="4">
+      <path d="M1630 878h220M1630 910h220M1660 846v94M1700 846v94M1760 846v94M1800 846v94"/>
+    </g>
+    <path d="M1664 862l150 58" stroke="#8a6742" stroke-width="3" opacity=".5"/>
+  </g>
+  <g filter="url(#softSmall)">
+    <path d="M180 840h64v96h-64z" fill="#7a6d54"/>
+    <path d="M188 832h48v12h-48z" fill="#4f4634"/>
+    <path d="M260 872h50v64h-50z" fill="#5c6470"/>
+    <path d="M268 864h34v10h-34z" fill="#39414a"/>
+    <path d="M196 852c22 8 22 56 0 64" fill="none" stroke="#a89a76" stroke-width="4" opacity=".5"/>
+  </g>
+
+  <!-- faint rune on the wall (secret) -->
+  <g opacity=".06" stroke="#e9f0df" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M134 110v92M96 138l38 28 38-28M96 182l38-28 38 28"/>
+  </g>
+
+  <!-- dust + spider web -->
+  <g stroke="#d7e3c4" stroke-width="1" opacity=".16" fill="none">
+    <path d="M1920 0l-120 34M1920 0l-84 84M1920 0l-34 120"/>
+    <path d="M1836 34c-22 22-36 52-38 86M1862 26c-30 30-48 70-50 116"/>
+  </g>
+  <g fill="#e9e4cc" opacity=".2">
+    <circle cx="430" cy="760" r="2"/><circle cx="880" cy="120" r="1.6"/>
+    <circle cx="1290" cy="790" r="1.8"/><circle cx="720" cy="860" r="1.4"/>
+  </g>
+
+  <rect width="1920" height="1080" fill="url(#vignette)"/>
+  <rect width="1920" height="1080" filter="url(#grain)" opacity=".5"/>
+</svg>

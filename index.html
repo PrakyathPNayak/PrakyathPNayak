@@ -9,25 +9,92 @@
     <!-- Best-effort orientation hint for browsers that honour it (UC/QQ/KaiOS).
          Real enforcement is done at runtime in js/mobile.js via the
          Screen Orientation API + a rotate overlay. -->
-    <title>Prakyath P Nayak — Portfolio</title>
+    <title>The Four Walls · Prakyath P Nayak</title>
     <meta
       name="description"
-      content="Portfolio of Prakyath P Nayak — systems, robotics, graphics and distributed computing."
+      content="The Four Walls: a memory hunt through the work of Prakyath P Nayak. Systems, robotics, graphics and distributed computing, hidden in a room."
     />
     <meta name="theme-color" content="#0a0a0c" />
+    <meta name="color-scheme" content="dark" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Four Walls" />
+    <meta property="og:title" content="The Four Walls · Prakyath P Nayak" />
+    <meta
+      property="og:description"
+      content="A memory hunt through systems, robotics, graphics and distributed computing. Four walls, one room, and an archive that remembers."
+    />
+    <meta property="og:image" content="images/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The gallery wall of The Four Walls, hung with framed artwork."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The Four Walls · Prakyath P Nayak" />
+    <meta
+      name="twitter:description"
+      content="A memory hunt through systems, robotics, graphics and distributed computing. Four walls, one room, and an archive that remembers."
+    />
+    <meta name="twitter:image" content="images/og-cover.jpg" />
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Limelight&family=Comic+Neue:ital,wght@0,400;0,700;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Limelight&family=Comic+Neue:ital,wght@0,400;0,700;1,400&family=Special+Elite&family=IM+Fell+English:ital@0;1&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/intro.css" />
-    <link rel="stylesheet" href="css/room.css" />
-    <link rel="stylesheet" href="css/mobile.css" />
+    <link rel="stylesheet" href="css/intro.css?v=20261112-6" />
+    <link rel="stylesheet" href="css/room.css?v=20261112-6" />
+    <link rel="stylesheet" href="css/mystery.css?v=20261112-6" />
+    <link rel="stylesheet" href="css/mobile.css?v=20261112-6" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Prakyath P Nayak",
+        "email": "mailto:prakyathnayakp@gmail.com",
+        "description": "Systems, robotics, graphics and distributed computing. B.Tech Computer Science at PES University.",
+        "alumniOf": {
+          "@type": "CollegeOrUniversity",
+          "name": "PES University"
+        },
+        "knowsAbout": [
+          "Distributed systems",
+          "Robotics",
+          "Computer graphics",
+          "Reinforcement learning",
+          "Rust",
+          "Go",
+          "C++"
+        ],
+        "sameAs": [
+          "https://github.com/PrakyathPNayak",
+          "https://www.linkedin.com/in/prakyath-p-nayak/",
+          "https://www.youtube.com/@ashinycube"
+        ]
+      }
+    </script>
   </head>
   <body>
+    <noscript>
+      <div class="noscript-card">
+        <p class="noscript-kicker">The Four Walls · A Shiny Cube</p>
+        <h1>Prakyath P Nayak</h1>
+        <p>
+          Systems, robotics, graphics and distributed computing. The interactive room needs
+          JavaScript. The archive is still open below.
+        </p>
+        <p>
+          <a href="https://github.com/PrakyathPNayak">GitHub</a> ·
+          <a href="https://www.linkedin.com/in/prakyath-p-nayak/">LinkedIn</a> ·
+          <a href="https://www.youtube.com/@ashinycube">YouTube</a> ·
+          <a href="mailto:prakyathnayakp@gmail.com">Email</a>
+        </p>
+      </div>
+    </noscript>
     <!-- LANDSCAPE GATE: shown on mobile portrait viewports (see js/mobile.js).
          Covers intro + room so the viewer only ever sees the site in landscape. -->
     <div id="rotate-overlay" hidden>
@@ -80,34 +147,49 @@
       <section class="room-stage">
         <div id="room-view" class="room-view" role="region" aria-label="Room view: wall 1">
           <div id="room-scene" class="room-scene">
-            <img id="room-img" src="images/wall.jpg" alt="" draggable="false" />
+            <img id="room-img" src="images/wall-doors.svg?v=20261112-6" alt="" draggable="false" />
             <div id="doors" class="doors">
               <button
                 class="door door-yt"
                 type="button"
                 data-door="0"
-                aria-label="YouTube — A Shiny Cube"
+                aria-label="YouTube: A Shiny Cube"
               >
-                <img src="images/door-yt.png" alt="" draggable="false" />
+                <img src="images/door-yt.svg?v=20261112-6" alt="" draggable="false" />
               </button>
               <button
                 class="door door-in"
                 type="button"
                 data-door="1"
-                aria-label="LinkedIn — Prakyath P Nayak"
+                aria-label="LinkedIn: Prakyath P Nayak"
               >
-                <img src="images/door-linkedin.png" alt="" draggable="false" />
+                <img src="images/door-linkedin.svg?v=20261112-6" alt="" draggable="false" />
               </button>
               <button
                 class="door door-gh"
                 type="button"
                 data-door="2"
-                aria-label="GitHub — PrakyathPNayak"
+                aria-label="GitHub: PrakyathPNayak"
               >
-                <img src="images/door-github.png" alt="" draggable="false" />
+                <img src="images/door-github.svg?v=20261112-6" alt="" draggable="false" />
               </button>
             </div>
             <div id="art" class="art"></div>
+            <!-- Mystery layers: hotspots, pinned projects, hidden marks. -->
+            <div
+              id="workshop-layer"
+              class="mystery-layer"
+              data-wall="1"
+              aria-label="Workshop"
+            ></div>
+            <div id="gallery-layer" class="mystery-layer" data-wall="2" aria-label="Gallery"></div>
+            <div id="study-layer" class="mystery-layer" data-wall="3" aria-label="Study"></div>
+            <div
+              id="ceiling-layer"
+              class="mystery-layer"
+              data-wall="ceiling"
+              aria-label="Ceiling"
+            ></div>
           </div>
           <div class="room-vignette" aria-hidden="true"></div>
           <p id="room-toast" class="room-toast" aria-hidden="true">
@@ -160,8 +242,134 @@
       </section>
     </main>
 
-    <script src="js/mobile.js"></script>
-    <script src="js/intro.js"></script>
-    <script src="js/room.js"></script>
+    <!-- HUD: journal, sound, help, inventory and the memory toast. -->
+    <section id="hud" class="hud" hidden aria-label="Archive controls">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <span class="hud-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <path
+                d="M16 3l11 6v14l-11 6-11-6V9z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              />
+              <path
+                d="M5 9l11 6 11-6M16 15v14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1"
+              />
+            </svg>
+          </span>
+          <span class="hud-brand-copy">
+            <span class="hud-brand-title">The Four Walls</span>
+            <span class="hud-brand-sub">a memory archive · A Shiny Cube</span>
+          </span>
+        </div>
+        <div class="hud-actions">
+          <button id="journal-btn" class="hud-btn" type="button" aria-label="Open journal (J)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <path
+                d="M5 18a2 2 0 0 1 2-2h12M9 8h6M9 11h4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              />
+            </svg>
+            <span class="hud-btn-label">Journal</span>
+            <span id="journal-count" class="hud-count" aria-hidden="true">0</span>
+          </button>
+          <button
+            id="sound-btn"
+            class="hud-btn"
+            type="button"
+            aria-label="Mute sound (M)"
+            aria-pressed="true"
+          >
+            <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 9h4l5-4v14l-5-4H4z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 9c2 2 2 4 0 6M18.5 6.5c3 3 3 8 0 11"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 9h4l5-4v14l-5-4H4z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 9l5 6M21 9l-5 6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+          <button
+            id="help-btn"
+            class="hud-btn hud-btn-small"
+            type="button"
+            aria-label="How to explore (H)"
+          >
+            ?
+          </button>
+        </div>
+      </header>
+
+      <div id="location-tag" class="location-tag" role="status" aria-live="polite">
+        <span class="location-kicker">You are here</span>
+        <span id="location-name" class="location-name">The Doors</span>
+      </div>
+
+      <div id="hint-toast" class="hint-toast" role="status" aria-live="polite"></div>
+
+      <div id="inventory-wrap" class="inventory-wrap" hidden>
+        <span class="inventory-kicker">Pockets</span>
+        <div id="inventory" class="inventory" role="list" aria-label="Collected objects"></div>
+      </div>
+
+      <div id="memory-toast" class="memory-toast" aria-live="assertive" hidden>
+        <span class="memory-toast-kicker">Memory found</span>
+        <span id="memory-toast-title" class="memory-toast-title"></span>
+      </div>
+    </section>
+
+    <!-- Modal surface: journal, dossiers, puzzles, letters. -->
+    <div id="modal-root" class="modal-root" hidden></div>
+
+    <!-- The ending: assembling the cube. -->
+    <div id="ending" class="ending" hidden aria-label="The Memory"></div>
+
+    <!-- film grain / flicker / vignette over everything -->
+    <div class="film-grain" aria-hidden="true"></div>
+    <div class="film-flicker" aria-hidden="true"></div>
+
+    <script src="js/content.js?v=20261112-6"></script>
+    <script src="js/audio.js?v=20261112-6"></script>
+    <script src="js/mobile.js?v=20261112-6"></script>
+    <script src="js/intro.js?v=20261112-6"></script>
+    <script src="js/room.js?v=20261112-6"></script>
+    <script src="js/mystery.js?v=20261112-6"></script>
   </body>
 </html>

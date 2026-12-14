@@ -1,8 +1,9 @@
 /* Room viewer: 4 walls + 1 ceiling, navigated with on-screen or keyboard
  * arrows. Started on `intro:complete` (see index.html wiring).
  *
- * Views: wall 0..3 (all `images/wall.jpg`; odd walls are mirrored for a
- * touch of variety) and ceiling (`images/ceiling.jpg`).
+ * Views: wall 0 (doors), wall 1 (workshop), wall 2 (gallery), wall 3 (study),
+ * plus the ceiling. Each wall dispatches `room:change` and exposes `Room`
+ * so the mystery layer can place clues on top.
  *
  * Wall:    left / right turn to the adjacent wall, up tilts to the ceiling.
  *          F toggles fullscreen.
@@ -11,11 +12,11 @@
  *          from (it sits at the bottom edge when tilted back), up faces the
  *          opposite wall behind you, and left / right turn to the adjacent
  *          walls.
- * Doors:   wall 1 carries three doors (YouTube / LinkedIn / GitHub). The
+ * Doors:   wall 0 carries three doors (YouTube / LinkedIn / GitHub). The
  *          first click zooms in and toasts "click the door to open";
  *          clicking the zoomed door again follows its link. Esc, down, or
  *          any other arrow resets the zoom.
- * Gallery: wall 3 hangs framed artworks and playable YouTube videos.
+ * Gallery: wall 2 hangs framed artworks and playable YouTube videos.
  *          Click zooms into the piece, displaying its title and description
  *          in a toast below. Videos are playable directly inside their frames.
  */
@@ -181,8 +182,13 @@
     right: document.getElementById("arrow-right"),
   };
 
-  const WALL_SRC = "images/wall.jpg";
-  const CEIL_SRC = "images/ceiling.jpg";
+  const WALL_SRCS = [
+    "images/wall-doors.svg?v=20261112-6", // 0: the doors
+    "images/wall-workshop.svg?v=20261112-6", // 1: projects, pinned notes, the crooked frame
+    "images/wall-gallery.svg?v=20261112-6", // 2: the gallery
+    "images/wall-study.svg?v=20261112-6", // 3: clock, mirror, safe, desk
+  ];
+  const CEIL_SRC = "images/ceiling.svg?v=20261112-6";
   const DOOR_WALL = 0;
   const ART_WALL = 2;
   const DOORS = [
@@ -248,7 +254,7 @@
   });
 
   // Preload textures and gallery thumbnails so swaps never flash
-  for (const src of [WALL_SRC, CEIL_SRC]) {
+  for (const src of [...WALL_SRCS, CEIL_SRC]) {
     const pre = new Image();
     pre.src = src;
   }
@@ -304,16 +310,29 @@
   let isFadingOut = false;
   let fadeTimeout = null;
 
+  function notify() {
+    window.dispatchEvent(
+      new CustomEvent("room:change", {
+        detail: {
+          type: state.type,
+          wall: state.i,
+          focused: focused ? { kind: focused.kind, i: focused.i } : null,
+          started,
+        },
+      }),
+    );
+  }
+
   function applyRoomState() {
     const isCeil = state.type === "ceiling";
-    const src = isCeil ? CEIL_SRC : WALL_SRC;
-    const flip = !isCeil && state.i % 2 === 1;
+    const src = isCeil ? CEIL_SRC : WALL_SRCS[state.i];
 
     img.setAttribute("src", src);
-    img.style.transform = flip ? "scaleX(-1)" : "";
+    img.style.transform = "";
     doors.classList.toggle("open", state.type === "wall" && state.i === DOOR_WALL);
     art.classList.toggle("open", state.type === "wall" && state.i === ART_WALL);
     render();
+    notify();
   }
 
   function switchRoom(nextState) {
@@ -396,6 +415,7 @@
     scene.classList.remove("zoom");
     scene.style.removeProperty("--zoom-scale");
     hideTag();
+    notify();
   }
 
   // Side tag: shows, then fades away on its own like a toast.
@@ -421,26 +441,20 @@
     doorToastEl.classList.add("play");
   }
 
-  // Door art metrics: 2048x1900 frames; solid slab spans x 28.1-70.9%
-  const DOOR_IMG_W = 2048;
-  const DOOR_IMG_H = 1900;
-  const SLAB_CX = 0.495;
-  const SLAB_CY = 0.5;
-
+  // Door art is anchored by its horizontal centre to the wall's light pools
   function doorCentroid(i) {
     const cs = getComputedStyle(view);
     const num = (name) => parseFloat(cs.getPropertyValue(name));
     const W = scene.clientWidth;
     const H = scene.clientHeight;
     const boxH = (num("--door-h") / 100) * H;
-    const boxW = (boxH * DOOR_IMG_W) / DOOR_IMG_H;
     const lefts = [
-      (num("--door-yt") / 100) * W + num("--door-gap"),
+      (num("--door-yt") / 100) * W,
       (num("--door-in") / 100) * W,
-      (num("--door-gh") / 100) * W - num("--door-gap"),
+      (num("--door-gh") / 100) * W,
     ];
     const top = H - ((num("--door-base") / 100) * H + num("--door-lift")) - boxH;
-    return [lefts[i] + boxW * SLAB_CX, top + boxH * SLAB_CY];
+    return [lefts[i], top + boxH / 2];
   }
 
   // Gallery art centroids: derived directly from item coordinates in GALLERY_ITEMS
@@ -511,6 +525,7 @@
       }
     }
     render();
+    notify();
   }
 
   function onDoor(i) {
@@ -665,6 +680,8 @@
 
   window.addEventListener("keydown", (ev) => {
     if (!started) return;
+    // The mystery layer owns the keyboard while a modal is open.
+    if (document.body.classList.contains("ui-modal")) return;
     if (ev.key === "Escape" && focused !== null) {
       clearZoom();
       render();
@@ -708,4 +725,28 @@
   }
 
   window.addEventListener("intro:complete", start, { once: true });
+
+  // Public, deliberately small API for the mystery layer.
+  window.Room = {
+    getState() {
+      return {
+        type: state.type,
+        wall: state.i,
+        focused: focused ? { kind: focused.kind, i: focused.i } : null,
+        started,
+      };
+    },
+    isStarted() {
+      return started;
+    },
+    goToWall(i) {
+      if (!started || i < 0 || i > 3) return;
+      if (focused !== null) clearZoom();
+      switchRoom({ type: "wall", i });
+    },
+    getGalleryCount() {
+      return GALLERY_ITEMS.length;
+    },
+    refresh: notify,
+  };
 })();

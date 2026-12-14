@@ -2,7 +2,7 @@
   "name": "prakyath-portfolio",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal portfolio — film-style intro into a navigable room. Zero runtime dependencies.",
+  "description": "Personal portfolio: film-style intro into a navigable room. Zero runtime dependencies.",
   "type": "commonjs",
   "scripts": {
     "start": "serve .",
