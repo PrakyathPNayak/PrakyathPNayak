@@ -176,6 +176,12 @@ body.observing .hint-toast {
   opacity: 0.3;
 }
 
+/* Stacking in the frame: the picture hides the key and the note while it is
+ * closed; once it swings open, the primer lies on top of the picture. */
+.swing {
+  z-index: 1;
+}
+
 .primer-sheet {
   position: absolute;
   visibility: hidden;
@@ -193,6 +199,7 @@ body.observing .hint-toast {
 
 .swing.open ~ .primer-sheet {
   visibility: visible;
+  z-index: 2;
 }
 
 .primer-kicker,
@@ -431,4 +438,12 @@ body.observing .hint-toast {
   .signal-lamp {
     transition: none;
   }
+}
+
+/* The speech line never blocks a click: the room behind it stays reachable.
+ * Space advances the line instead. */
+.hint-toast,
+.hint-toast.show {
+  pointer-events: none;
+  cursor: default;
 }

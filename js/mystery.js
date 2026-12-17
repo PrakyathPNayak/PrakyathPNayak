@@ -1123,12 +1123,12 @@
       label: "Behind the crooked picture",
       stage: `
         ${sprite("picture", 650, 112, 620, 800, `swing ${open ? "open" : ""}`, "Crooked picture")}
-        <div class="primer-sheet" role="button" tabindex="0" style="${box(690, 150, 520, 640)}" aria-label="A Braille primer">
+        <div class="primer-sheet" role="button" tabindex="0" style="${box(680, 150, 440, 640)}" aria-label="A Braille primer">
           <span class="primer-kicker">for the one who reads in the dark</span>
           ${CODES.brailleChartHTML("abcdefghij".split(""))}
           <span class="primer-rule">k to t: the same cells, with dot three added. u, v, x, y, z: a to e, with dots three and six. w does not follow.</span>
         </div>
-        ${open ? "" : sprite("key", 895, 396, 130, 222, "pickable", "Brass key")}
+        ${open ? "" : sprite("key", 1140, 420, 120, 204, "pickable", "Brass key")}
         <button type="button" class="sprite note-spot" style="${box(1010, 560, 200, 250)}" aria-label="Pinned note"></button>
 `,
       lines: open
@@ -3207,6 +3207,13 @@
 
     if (endingOpen) {
       if (ev.key === "Escape") closeEnding();
+      return;
+    }
+
+    // Space moves the speech along, in the room as well as in a close-up.
+    if (ev.key === " " && !modalOpen && sayQueue.length && ev.target.tagName !== "BUTTON") {
+      ev.preventDefault();
+      nextLine();
       return;
     }
 
