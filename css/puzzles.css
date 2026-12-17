@@ -1,0 +1,434 @@
+/* THE FOUR WALLS: puzzle pieces.
+ * Pocket selection, the easel, the picture put down to be observed, Braille
+ * cells and jar labels, the Morse lamp, decoder pad and telegraph key.
+ */
+
+/* ---------------------------------------------------------- pocket selection */
+
+.inventory-slot.selected {
+  transform: scale(1.06);
+  border-color: #e0b75a;
+  box-shadow:
+    0 0 0 2px #e0b75a,
+    0 0 16px rgba(224, 183, 90, 0.55),
+    inset 0 0 12px rgba(5, 4, 9, 0.6);
+}
+
+.inventory-slot.selected .inventory-name {
+  color: #f7f4ea;
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ the easel */
+
+.easel-spot {
+  position: absolute;
+  border: 3px dashed rgba(224, 183, 90, 0.85);
+  border-radius: 6px;
+  background: rgba(224, 183, 90, 0.07);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+body.placing .easel-spot {
+  opacity: 1;
+  animation: easel-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes easel-pulse {
+  0%,
+  100% {
+    border-color: rgba(224, 183, 90, 0.35);
+  }
+  50% {
+    border-color: rgba(224, 183, 90, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.placing .easel-spot {
+    animation: none;
+  }
+}
+
+.easel-stand {
+  position: absolute;
+  color: #2a1a10;
+  pointer-events: none;
+  filter: drop-shadow(0 0.5cqw 0.4cqw rgba(4, 3, 8, 0.6));
+}
+
+.easel-stand svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.easel-photo {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: #e8dcc0;
+  cursor: pointer;
+  filter: drop-shadow(0 0.4cqw 0.5cqw rgba(4, 3, 8, 0.6));
+  transition:
+    transform 0.25s ease,
+    outline-color 0.2s ease;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+}
+
+.easel-photo[hidden] {
+  display: none;
+}
+
+.easel-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.easel-photo:hover,
+.easel-photo:focus-visible {
+  outline-color: rgba(224, 183, 90, 0.8);
+}
+
+/* The figure in the chair is only there once the picture has been looked at. */
+.reveal-figure {
+  position: absolute;
+  left: 71%;
+  top: 36%;
+  width: 22%;
+  height: 52%;
+  fill: #15110f;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  pointer-events: none;
+}
+
+.easel-photo.revealed .reveal-figure {
+  opacity: 0.82;
+}
+
+.easel-photo.observed {
+  outline-color: rgba(224, 183, 90, 0.9);
+}
+
+/* While a picture is looked at, the room is pushed in around it, and the
+ * speech line moves up so the caption below can be read. */
+body.observing .hint-toast {
+  bottom: 24%;
+}
+
+.observe-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  padding: 0.7em 1.2em;
+  background: #050406;
+  color: #f7f4ea;
+  font-family: "IM Fell DW Pica", Georgia, serif;
+  font-size: max(14px, 1.7cqw);
+  white-space: nowrap;
+}
+
+.observe-take {
+  padding: 0.2em 0.5em;
+  border: 1px solid #e0b75a;
+  background: none;
+  color: #e0b75a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.observe-take:hover,
+.observe-take:focus-visible {
+  background: #e0b75a;
+  color: #050406;
+}
+
+/* -------------------------------------------------- Braille cells and labels */
+
+.braille-cell {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.3em;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.braille-cell .dot-up {
+  fill: currentColor;
+}
+
+.braille-cell .dot-flat {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.5;
+  opacity: 0.3;
+}
+
+.primer-sheet {
+  position: absolute;
+  visibility: hidden;
+  z-index: 0;
+  padding: 1.4cqw 1.6cqw;
+  background: #e9dfc6;
+  color: #1d1610;
+  font-family: "IM Fell DW Pica", Georgia, serif;
+  text-align: left;
+  cursor: pointer;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 0.6cqw 1.2cqw rgba(4, 3, 8, 0.6);
+  overflow: hidden;
+}
+
+.swing.open ~ .primer-sheet {
+  visibility: visible;
+}
+
+.primer-kicker,
+.primer-rule {
+  display: block;
+  font-size: max(12px, 1.5cqw);
+  line-height: 1.35;
+  margin-top: 0.8em;
+}
+
+.primer-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.6em 0.4em;
+  margin: 0.8em 0 0;
+}
+
+.primer-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: max(14px, 2cqw);
+}
+
+.primer-cell b {
+  font-weight: normal;
+  font-size: 0.8em;
+}
+
+/* Covers the printed name on the jar's own label. */
+.jar-label {
+  position: absolute;
+  left: 19%;
+  top: 67%;
+  width: 57%;
+  height: 23%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9dfc6;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #1d1610;
+  pointer-events: none;
+}
+
+.jar-label .braille-cell {
+  width: 70%;
+  height: 90%;
+  color: #1d1610;
+}
+
+/* ------------------------------------------------ Morse: lamp, pad and key */
+
+.signal-lamp {
+  position: absolute;
+  border-radius: 50%;
+  background: #3a2a22;
+  box-shadow: inset 0 0 0 2px #15110f;
+  pointer-events: none;
+  transition:
+    background 0.06s linear,
+    box-shadow 0.06s linear;
+}
+
+.signal-lamp.lit {
+  background: #ffd27a;
+  box-shadow:
+    0 0 16px 4px rgba(255, 196, 96, 0.8),
+    inset 0 0 0 2px #15110f;
+}
+
+.morse-cardwrap {
+  position: absolute;
+  padding: 1.2cqw;
+  background: #e9dfc6;
+  color: #1d1610;
+  font-family: "IM Fell DW Pica", Georgia, serif;
+  transform: rotate(0.8deg);
+  box-shadow: 0 0.6cqw 1.2cqw rgba(4, 3, 8, 0.6);
+  clip-path: polygon(
+    0 2%,
+    8% 0,
+    17% 2%,
+    30% 0,
+    45% 1.5%,
+    62% 0,
+    80% 2%,
+    100% 0,
+    100% 100%,
+    92% 98%,
+    78% 100%,
+    60% 98.5%,
+    40% 100%,
+    22% 98%,
+    6% 100%,
+    0 97%
+  );
+}
+
+.morse-card {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.2em 0.6em;
+  font-size: max(11px, 1.35cqw);
+  line-height: 1.35;
+  font-family: "VT323", "IM Fell DW Pica", monospace;
+}
+
+.morse-card b {
+  font-size: 1.15em;
+  font-weight: normal;
+  margin-right: 0.3em;
+}
+
+.decoder {
+  position: absolute;
+  padding: 1.2cqw 1.6cqw;
+  background: #e9dfc6;
+  color: #1d1610;
+  font-family: "IM Fell DW Pica", Georgia, serif;
+  box-shadow: 0 0.6cqw 1.2cqw rgba(4, 3, 8, 0.6);
+  transform: rotate(-0.6deg);
+}
+
+.decoder-kicker {
+  margin: 0;
+  font-size: max(12px, 1.5cqw);
+  font-style: italic;
+}
+
+.decoder-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1em;
+  margin: 0.5em 0 0.2em;
+  font-size: max(15px, 2.1cqw);
+}
+
+.decoder-heard {
+  min-width: 4ch;
+  letter-spacing: 0.2em;
+}
+
+.decoder-text {
+  letter-spacing: 0.12em;
+  word-break: break-word;
+}
+
+.decoder-msg {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: max(12px, 1.5cqw);
+  font-style: italic;
+}
+
+.decoder-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.decoder-buttons button {
+  padding: 0.25em 0.8em;
+  border: 1px solid #1d1610;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.decoder-buttons button:hover,
+.decoder-buttons button:focus-visible {
+  background: #1d1610;
+  color: #e9dfc6;
+}
+
+.telegraph {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.telegraph svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0.5cqw 0.4cqw rgba(4, 3, 8, 0.7));
+}
+
+.telegraph .tg-base {
+  fill: #4a2f1c;
+  stroke: #15110f;
+  stroke-width: 2;
+}
+
+.telegraph .tg-post {
+  fill: #2d1d12;
+}
+
+.telegraph .tg-arm {
+  fill: none;
+  stroke: #c9a24a;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transform-origin: 30px 84px;
+  transition: transform 0.06s ease;
+}
+
+.telegraph .tg-knob {
+  fill: #e0b75a;
+  stroke: #15110f;
+  stroke-width: 2;
+  transition: transform 0.06s ease;
+}
+
+.telegraph.down .tg-arm {
+  transform: rotate(-9deg);
+}
+
+.telegraph.down .tg-knob {
+  transform: translateY(6px);
+}
+
+.telegraph:focus-visible {
+  outline: 2px solid #e0b75a;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .telegraph .tg-arm,
+  .telegraph .tg-knob,
+  .signal-lamp {
+    transition: none;
+  }
+}

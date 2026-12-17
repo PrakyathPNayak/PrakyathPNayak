@@ -7,7 +7,8 @@
 
   const C = window.CONTENT;
   const ICONS = window.CUBE_ICONS || {};
-  const SAVE_KEY = "four-walls-tape-v1";
+  const CODES = window.CODES;
+  const SAVE_KEY = "four-walls-tape-v2";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -47,6 +48,7 @@
     viewedArt: [],
     viewedProjects: [],
     viewedArchive: [],
+    easel: false,
   };
 
   let state = loadState();
@@ -67,6 +69,10 @@
   let typed = "";
   let konami = [];
   let endingOpen = false;
+  let selectedId = null;
+  let observing = false;
+  let observeTimer = 0;
+  let transmitTimer = 0;
 
   function loadState() {
     try {
@@ -117,6 +123,7 @@
 
   function removeItem(id) {
     state.items = state.items.filter((x) => x !== id);
+    if (selectedId === id) selectedId = null;
     saveState();
     renderInventory();
   }
@@ -250,21 +257,34 @@
     if (!inventoryEl || !inventoryWrap) return;
     inventoryEl.innerHTML = "";
     inventoryWrap.hidden = state.items.length === 0;
+    if (selectedId && !hasItem(selectedId)) selectedId = null;
+    // A picture in hand shows where it can be put down.
+    document.body.classList.toggle("placing", isPicture(selectedId));
     for (const id of state.items) {
       const item = C.items[id];
       if (!item) continue;
+      const picked = id === selectedId;
       const slot = document.createElement("button");
       slot.type = "button";
-      slot.className = "inventory-slot";
-      slot.setAttribute("role", "listitem");
-      slot.setAttribute("aria-label", `Inspect ${item.name}`);
+      slot.className = `inventory-slot${picked ? " selected" : ""}`;
+      slot.setAttribute("aria-label", item.name);
+      slot.setAttribute("aria-pressed", String(picked));
       slot.innerHTML = `<span class="inventory-icon"><img src="${itemSrc(id)}" alt="" draggable="false"></span><span class="inventory-name">${item.name}</span>`;
-      slot.addEventListener("click", () => {
-        sfx("click");
-        openItem(id);
-      });
+      slot.addEventListener("click", () => selectItem(id));
       inventoryEl.appendChild(slot);
     }
+  }
+
+  function isPicture(id) {
+    return !!(id && C.items[id] && C.items[id].image);
+  }
+
+  // A pocket item is highlighted and described in the toast. Nothing opens.
+  function selectItem(id) {
+    selectedId = selectedId === id ? null : id;
+    sfx("click");
+    renderInventory();
+    if (!modalOpen && !endingOpen && C.items[id]) say([C.items[id].description]);
   }
 
   function updateSoundUI() {
@@ -501,18 +521,30 @@
     };
   }
 
-  /* The safe code is a count of things that can be seen in the house. The order
-   * comes from the radio. Frames are counted live, so the gallery can grow. */
-  const LANTERNS = 2;
-  const JARS = 4;
-  const DOOR_COUNT = 3;
-  function houseCount() {
+  // The safe takes four counts, in the order the radio gave them. Frames are
+  // counted live, so the gallery can grow.
+  function safeCode() {
     const frames = window.Room && window.Room.getGalleryCount ? window.Room.getGalleryCount() : 9;
-    return `${LANTERNS}${JARS}${frames % 10}${DOOR_COUNT}`;
+    const counts = {
+      DOORS: C.house.doors,
+      JARS: C.house.jars,
+      FRAMES: frames,
+      LANTERNS: C.house.lanterns,
+    };
+    return CODES.ANSWERS.order.map((word) => String(counts[word] % 10)).join("");
   }
 
-  /* The extra chair. It is somewhere else every time the story moves on. */
-  const CHAIR_STEPS = ["lamp", "clock", "mirror", "radio", "drawer", "safe"];
+  /* The extra chair. It moves on once for every step of the tape. */
+  const CHAIR_STEPS = [
+    "lamp",
+    "typewriter",
+    "photoSeen",
+    "clock",
+    "mirror",
+    "radioDecoded",
+    "drawer",
+    "safe",
+  ];
   // Always in the study, always sized against the desk: about 400 units tall at
   // the back wall, larger only because it is nearer. Feet sit on the floor.
   const CHAIR_SPOTS = [
@@ -522,6 +554,8 @@
     { left: 79, bottom: 8, height: 39 },
     { left: 80.5, bottom: 4.5, height: 43 },
     { left: 78, bottom: 1, height: 47 },
+    { left: 76, bottom: -3, height: 51 },
+    { left: 74, bottom: -6, height: 55 },
     { left: 76, bottom: -3, height: 53, sitter: true },
   ];
   let chairEl = null;
@@ -541,7 +575,7 @@
     // It never moves while it is being watched: only between one look and the next.
     chairEl.classList.toggle("here", here);
     if (!here) return;
-    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261215-3`;
+    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261217-1`;
     if (chairEl.getAttribute("src") !== src) chairEl.src = src;
     chairEl.style.left = `${spot.left}%`;
     chairEl.style.bottom = `${spot.bottom}%`;
@@ -571,7 +605,7 @@
 
     const dark = document.createElement("img");
     dark.className = "study-dark";
-    dark.src = "images/wall-study-dark.webp?v=20261215-3";
+    dark.src = "images/wall-study-dark.webp?v=20261217-1";
     dark.alt = "";
     dark.draggable = false;
     scene.insertBefore(dark, $("#atmosphere"));
@@ -737,6 +771,15 @@
     });
   }
 
+  // The easel stands on the gallery floor, clear of the framed works. A picture
+  // is put down here, and it is observed here, close up.
+  // Below the bottom row of frames, so nothing hangs over the plinth.
+  const EASEL = { x: 850, y: 961, w: 220, h: 97 };
+  const EASEL_PHOTO = { x: 880, y: 856, w: 140, h: 105 };
+  const EASEL_HIT = { x: 846, y: 846, w: 228, h: 212 };
+  let easelPhoto = null;
+  let observeCaption = null;
+
   function buildGallerySecret() {
     const layer = layers[2];
     if (!layer) return;
@@ -751,6 +794,158 @@
       markup: `<span class="hidden-rune">${runeMarkup()}</span>`,
       onClick: () => collectRune("rune-gallery", "the gallery"),
     });
+
+    const spot = document.createElement("div");
+    spot.className = "easel-spot";
+    spot.setAttribute("aria-hidden", "true");
+    spot.style.cssText = box(EASEL_HIT.x, EASEL_HIT.y, EASEL_HIT.w, EASEL_HIT.h);
+    layer.appendChild(spot);
+
+    const stand = document.createElement("div");
+    stand.className = "easel-stand";
+    stand.setAttribute("aria-hidden", "true");
+    stand.style.cssText = box(EASEL.x, EASEL.y, EASEL.w, EASEL.h);
+    stand.innerHTML = `<svg viewBox="0 0 220 97" preserveAspectRatio="none">
+      <path d="M14 30 H206 L212 40 V97 H190 V56 H30 V97 H8 V40 Z" fill="currentColor"/>
+      <path d="M8 40 H212" stroke="#c9a24a" stroke-width="3"/>
+      <circle cx="110" cy="48" r="4" fill="#c9a24a"/>
+    </svg>`;
+    layer.appendChild(stand);
+
+    makeHotspot(layer, {
+      id: "hs-easel",
+      x: EASEL_HIT.x / 19.2,
+      y: EASEL_HIT.y / 10.8,
+      w: EASEL_HIT.w / 19.2,
+      h: EASEL_HIT.h / 10.8,
+      label: "An empty easel in the gallery",
+      onClick: useEasel,
+    });
+
+    easelPhoto = document.createElement("button");
+    easelPhoto.type = "button";
+    easelPhoto.id = "easel-photo";
+    easelPhoto.className = "easel-photo";
+    easelPhoto.hidden = true;
+    easelPhoto.setAttribute("aria-label", "The photograph on the easel. Click to look at it.");
+    easelPhoto.style.cssText = box(EASEL_PHOTO.x, EASEL_PHOTO.y, EASEL_PHOTO.w, EASEL_PHOTO.h);
+    easelPhoto.innerHTML = `<img src="${itemSrc("old-photo")}" alt="" draggable="false">
+      <svg class="reveal-figure" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="26" r="10"/><path d="M34 100 C34 60 40 44 50 42 C60 44 66 60 66 100 Z"/></svg>`;
+    easelPhoto.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (modalOpen || endingOpen) return;
+      if (observing) endObserve();
+      else observe();
+    });
+    layer.appendChild(easelPhoto);
+    renderEasel();
+  }
+
+  function renderEasel() {
+    if (!easelPhoto) return;
+    easelPhoto.hidden = !state.easel;
+    easelPhoto.classList.toggle("revealed", !!state.solved.photoSeen);
+  }
+
+  // Clicking the easel either puts the picture in hand down on it, or looks at it.
+  function useEasel() {
+    if (observing) {
+      endObserve();
+      return;
+    }
+    if (state.easel) {
+      observe();
+      return;
+    }
+    if (selectedId === "old-photo") {
+      placePhoto();
+      return;
+    }
+    sfx("error");
+    if (hasItem("old-photo")) {
+      say(["Pick the photograph out of your pockets first. Then put it down here."]);
+    } else {
+      say(["An easel, empty. It is waiting for a picture."]);
+    }
+  }
+
+  function placePhoto() {
+    const i = state.items.indexOf("old-photo");
+    const slot = i >= 0 && inventoryEl ? inventoryEl.children[i] : null;
+    const from = slot ? slot.getBoundingClientRect() : pocketRect();
+    removeItem("old-photo");
+    state.easel = true;
+    saveState();
+    renderEasel();
+    sfx("paper");
+    fly(itemSrc("old-photo"), from, easelPhoto.getBoundingClientRect(), () => {
+      if (state.solved.photoSeen) return;
+      say(["It is standing up now. Look at the wall in it, not the chair."]);
+    });
+    refreshHotspotStates();
+  }
+
+  // Looking at the picture pushes the camera in. It stays in until it is looked away from.
+  function observe() {
+    if (observing || !easelPhoto || easelPhoto.hidden) return;
+    observing = true;
+    document.body.classList.add("observing");
+    easelPhoto.classList.add("observed");
+    pushIn(easelPhoto);
+    observeCaption = document.createElement("div");
+    observeCaption.className = "observe-caption";
+    observeCaption.innerHTML = `<span>${
+      state.solved.photoSeen ? "Looking at it again." : "Keep looking. Click the picture to stop."
+    }</span><button type="button" class="observe-take">take it back</button>`;
+    roomView.appendChild(observeCaption);
+    $(".observe-take", observeCaption).addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      takeBack();
+    });
+    if (!state.solved.photoSeen) {
+      observeTimer = window.setTimeout(reveal, reduced ? 400 : 4200);
+    }
+  }
+
+  function reveal() {
+    if (!observing || state.solved.photoSeen) return;
+    state.solved.photoSeen = true;
+    saveState();
+    easelPhoto.classList.add("revealed");
+    grantMemory("photo");
+    unlockClue("photo");
+    sfx("whisper");
+    refreshHotspotStates();
+    say([
+      "Someone is sitting in the chair in the picture.",
+      "The clock in it is still running, and it is not the clock on the wall.",
+    ]);
+  }
+
+  function endObserve() {
+    if (!observing) return;
+    observing = false;
+    document.body.classList.remove("observing");
+    window.clearTimeout(observeTimer);
+    if (easelPhoto) easelPhoto.classList.remove("observed");
+    pullBack();
+    if (observeCaption) {
+      observeCaption.remove();
+      observeCaption = null;
+    }
+  }
+
+  function takeBack() {
+    endObserve();
+    if (!easelPhoto || easelPhoto.hidden) return;
+    const from = easelPhoto.getBoundingClientRect();
+    state.easel = false;
+    saveState();
+    renderEasel();
+    addItem("old-photo");
+    const slot = inventoryEl && inventoryEl.lastElementChild;
+    fly(itemSrc("old-photo"), from, slot ? slot.getBoundingClientRect() : pocketRect());
+    say(["Back in the pocket. It is only a photograph again."]);
   }
 
   function buildCeiling() {
@@ -819,7 +1014,7 @@
    * No windows. The camera pushes in on the thing itself, and the thing is
    * worked by hand. Positions are in the art's 1920x1080 space. */
   const ART = "images/";
-  const VER = "?v=20261215-3";
+  const VER = "?v=20261217-1";
   const ITEM_ART = {
     matchbox: "matchbox",
     "brass-key": "key",
@@ -927,35 +1122,54 @@
       from: "hs-frame",
       label: "Behind the crooked picture",
       stage: `
+        ${sprite("picture", 650, 112, 620, 800, `swing ${open ? "open" : ""}`, "Crooked picture")}
+        <div class="primer-sheet" role="button" tabindex="0" style="${box(690, 150, 520, 640)}" aria-label="A Braille primer">
+          <span class="primer-kicker">for the one who reads in the dark</span>
+          ${CODES.brailleChartHTML("abcdefghij".split(""))}
+          <span class="primer-rule">k to t: the same cells, with dot three added. u, v, x, y, z: a to e, with dots three and six. w does not follow.</span>
+        </div>
         ${open ? "" : sprite("key", 895, 396, 130, 222, "pickable", "Brass key")}
         <button type="button" class="sprite note-spot" style="${box(1010, 560, 200, 250)}" aria-label="Pinned note"></button>
-        ${sprite("picture", 650, 112, 620, 800, `swing ${open ? "open" : ""}`, "Crooked picture")}`,
-      lines: open ? ["Just the nail, and the note."] : ["It will not hang straight. I have tried."],
+`,
+      lines: open
+        ? ["Just the nail, and the note. And something folded behind it."]
+        : ["It will not hang straight. I have tried."],
       onMount(card) {
         const picture = $(".swing", card);
         const read = () => {
           sfx("paper");
           unlockClue("frame");
           say([
-            "“First half in the desk. Second half in the wall.”",
-            "“If it cannot find the tape, it cannot sit down.”",
-            "“Keep the lamp lit. V., night operator.”",
+            "“The first lesson is the alphabet with the dots.”",
+            "“The second is the lamp. Keep the reel in two halves.”",
           ]);
         };
         picture.addEventListener("click", () => {
           const opened = picture.classList.toggle("open");
           sfx("frame");
-          if (opened && !state.solved.frame)
+          if (opened && !state.solved.frame) {
+            state.solved.frame = true;
+            saveState();
             say(["Someone has been using this wall to keep secrets."]);
+            refreshHotspotStates();
+          }
         });
         $(".note-spot", card).addEventListener("click", read);
+        $(".primer-sheet", card).addEventListener("click", () => {
+          if (!picture.classList.contains("open")) return;
+          sfx("page");
+          if (!state.clues.includes("primer")) {
+            grantMemory("primer");
+            unlockClue("primer");
+          }
+          say(["Six dots in a cell. Each letter is one cell, and the cells are felt, not seen."]);
+        });
         const key = $(".pickable", card);
         if (key) {
           key.addEventListener("click", () => {
             state.solved.frame = true;
             saveState();
             grantMemory("brass-key");
-            unlockClue("frame");
             pickUp(key, "brass-key", () => say(["A brass key. It is cut like a moth."]));
           });
         }
@@ -994,41 +1208,169 @@
   }
 
   function openRadio() {
-    const broadcast = [
-      "“…if you can hear this, count the house. It counts too, so be quicker.”",
-      "“First the lanterns, so it can see.”",
-      "“Then the jars.”",
-      "“Then every picture on the red wall.”",
-      "“The doors last. Always the doors last.”",
-      "Behind the voice, very close to the microphone, a chair creaks.",
-    ];
-    const live = !!state.solved.radio;
+    const powered = !!state.solved.radio;
     closeup({
       scene: "radio",
       from: "hs-radio",
-      label: "The radio",
-      className: live ? "on" : "",
+      label: "The radio, and a telegraph key on the floor in front of it",
+      className: powered ? "on" : "",
       stage: `
         <span class="radio-light" style="${box(1000, 310, 460, 170)}"></span>
         <span class="radio-needle" style="${box(1040, 318, 7, 154)}"></span>
-        <img class="sprite fuse-in" style="${box(1120, 730, 220, 80)}" src="${itemSrc("rune-stone")}" alt="">
+        <span class="signal-lamp" style="${box(1000, 298, 30, 30)}" aria-hidden="true"></span>
+        ${powered ? sprite("fuse", 1120, 730, 220, 80, "fuse-in") : ""}
         <button type="button" class="sprite fuse-slot" style="${box(1090, 712, 280, 116)}" aria-label="Fuse holder"></button>
         <button type="button" class="sprite dial" style="${box(1002, 542, 136, 136)}" aria-label="Tuning dial"></button>
-        <button type="button" class="sprite dial" style="${box(1322, 542, 136, 136)}" aria-label="Volume dial"></button>`,
-      lines: live
-        ? broadcast
-        : ["It hums, the way a throat does before a word.", "The fuse holder is empty."],
+        <button type="button" class="sprite dial" style="${box(1322, 542, 136, 136)}" aria-label="Volume dial"></button>
+        <div class="morse-cardwrap" style="${box(30, 330, 280, 470)}">${CODES.morseCardHTML(CODES.ANSWERS.missingFromCard)}</div>
+        <div class="decoder" style="${box(1612, 236, 292, 420)}" role="group" aria-label="Decoder pad">
+          <p class="decoder-kicker">Key it back. Press for a dot, hold for a dash.</p>
+          <p class="decoder-row"><span class="decoder-heard" aria-label="Pending symbols">•</span><span class="decoder-text" aria-live="polite">—</span></p>
+          <p class="decoder-msg" aria-live="polite"></p>
+          <div class="decoder-buttons">
+            <button type="button" data-do="letter">letter</button>
+            <button type="button" data-do="word">word</button>
+            <button type="button" data-do="erase">erase</button>
+            <button type="button" data-do="check">check</button>
+          </div>
+        </div>
+        <button type="button" class="telegraph" style="${box(1612, 690, 292, 160)}" aria-label="Telegraph key. Press for a dot, hold for a dash. Space works too.">
+          <svg viewBox="0 0 200 110" aria-hidden="true">
+            <rect x="10" y="84" width="180" height="18" rx="4" class="tg-base"/>
+            <rect x="150" y="66" width="30" height="20" class="tg-post"/>
+            <path d="M30 84 L112 42" class="tg-arm"/>
+            <circle cx="112" cy="40" r="9" class="tg-knob"/>
+          </svg>
+        </button>`,
+      lines: powered
+        ? ["The needle is talking. Short and long.", "Watch the little lamp, and key what it says."]
+        : [
+            "It hums, the way a throat does before a word.",
+            "The fuse holder is empty. Two brass clips, nothing between them.",
+          ],
       onMount(card) {
-        $$(".dial", card).forEach((d) =>
-          d.addEventListener("click", () => {
-            sfx("tick");
-            if (state.solved.radio) {
-              sfx("broadcast");
-              say(broadcast);
-            } else say(["Nothing. It has no fuse."]);
-          }),
-        );
-        $(".fuse-slot", card).addEventListener("click", (ev) => {
+        const pad = $(".decoder", card);
+        const telegraph = $(".telegraph", card);
+        const heard = $(".decoder-heard", card);
+        const out = $(".decoder-text", card);
+        const msg = $(".decoder-msg", card);
+        let pending = "";
+        let text = "";
+        let downAt = 0;
+        const decoded = () => !!state.solved.radioDecoded;
+        const live = () => !!state.solved.radio && !decoded();
+        const render = () => {
+          heard.textContent = pending ? pending.replace(/\./g, "•").replace(/-/g, "—") : "•";
+          out.textContent = text || "—";
+        };
+
+        const commit = () => {
+          if (!pending) return;
+          const letter = CODES.decodeMorseLetter(pending);
+          pending = "";
+          if (!letter) {
+            sfx("error");
+            msg.textContent = "No letter is made like that. Listen again.";
+          } else {
+            sfx("type");
+            text += letter.toUpperCase();
+            msg.textContent = "";
+          }
+          render();
+        };
+        const word = () => {
+          commit();
+          if (text && !text.endsWith(" ")) {
+            text += " ";
+            render();
+          }
+        };
+        const erase = () => {
+          if (pending) pending = pending.slice(0, -1);
+          else text = text.slice(0, -1);
+          msg.textContent = "";
+          render();
+        };
+        const check = () => {
+          commit();
+          const said = text.trim().replace(/\s+/g, " ");
+          if (said === CODES.ANSWERS.message) {
+            state.solved.radioDecoded = true;
+            saveState();
+            grantMemory("radio");
+            unlockClue("radio");
+            sfx("success");
+            msg.textContent = "Received. The needle stops.";
+            refreshHotspotStates();
+            say([
+              "The radio stops talking. The order is written now.",
+              "The house has been waiting for someone to count it.",
+            ]);
+          } else if (said.length >= CODES.ANSWERS.message.length) {
+            sfx("error");
+            msg.textContent = "That is not what it said. Listen again.";
+          } else {
+            msg.textContent = "Keep going. The card is torn, and the rest is in the dots.";
+          }
+        };
+
+        const press = () => {
+          if (!live()) {
+            if (!state.solved.radio) say(["Nothing answers the key. The radio has no power."]);
+            return;
+          }
+          // A key whose release never arrived (focus lost mid-press) must not jam the key.
+          if (downAt && performance.now() - downAt < 3000) return;
+          downAt = performance.now();
+          telegraph.classList.add("down");
+          sfx("tick");
+        };
+        const release = () => {
+          if (!downAt) return;
+          const held = performance.now() - downAt;
+          downAt = 0;
+          telegraph.classList.remove("down");
+          pending += held < 240 ? "." : "-";
+          render();
+        };
+        telegraph.addEventListener("pointerdown", (ev) => {
+          ev.preventDefault();
+          press();
+        });
+        telegraph.addEventListener("pointerup", release);
+        telegraph.addEventListener("pointercancel", release);
+        telegraph.addEventListener("pointerleave", release);
+        card.addEventListener("keydown", (ev) => {
+          if (!card.isConnected) return;
+          if (ev.key === " ") {
+            ev.preventDefault();
+            if (!ev.repeat) press();
+          } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            commit();
+          } else if (ev.key === "/") {
+            ev.preventDefault();
+            word();
+          } else if (ev.key === "Backspace") {
+            ev.preventDefault();
+            erase();
+          }
+        });
+        card.addEventListener("keyup", (ev) => {
+          if (ev.key === " ") {
+            ev.preventDefault();
+            release();
+          }
+        });
+        $$("[data-do]", pad).forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const action = { letter: commit, word, erase, check }[btn.dataset.do];
+            if (action) action();
+          });
+        });
+
+        const fuseSlot = $(".fuse-slot", card);
+        fuseSlot.addEventListener("click", () => {
           if (state.solved.radio) return;
           if (!hasItem("rune-stone")) {
             sfx("error");
@@ -1037,22 +1379,50 @@
           }
           state.solved.radio = true;
           saveState();
-          useItem("rune-stone", ev.currentTarget, () => {
+          useItem("rune-stone", fuseSlot, () => {
             if (!card.isConnected) return;
             card.classList.add("on");
             sfx("lock");
-            window.setTimeout(() => sfx("glitch"), 350);
-            window.setTimeout(() => {
-              if (!card.isConnected) return;
-              sfx("broadcast");
-              say(broadcast);
-            }, 1900);
+            window.setTimeout(() => card.isConnected && transmit(card), 500);
           });
-          grantMemory("radio");
-          unlockClue("radio");
+          say(["The fuse takes. Something in the radio begins to talk."]);
+          refreshHotspotStates();
         });
+        if (powered && !decoded()) transmit(card);
       },
     });
+  }
+
+  // The radio repeats its message. Dots and dashes show on the little lamp, and
+  // sound with them when the sound is on. The message stops once it is keyed back.
+  function transmit(card) {
+    const tx = CODES.encodeMorse(CODES.ANSWERS.message);
+    const lamp = $(".signal-lamp", card);
+    let at = 0;
+    const next = () => {
+      if (!card.isConnected || state.solved.radioDecoded) return;
+      const ch = tx[at++];
+      if (ch === undefined) {
+        at = 0;
+        transmitTimer = window.setTimeout(next, 3200);
+        return;
+      }
+      if (ch === "." || ch === "-") {
+        lamp.classList.add("lit");
+        sfx(ch === "." ? "tick" : "click");
+        transmitTimer = window.setTimeout(
+          () => {
+            lamp.classList.remove("lit");
+            transmitTimer = window.setTimeout(next, 240);
+          },
+          ch === "." ? 220 : 660,
+        );
+        return;
+      }
+      transmitTimer = window.setTimeout(next, ch === "/" ? 1300 : 620);
+    };
+    window.clearTimeout(transmitTimer);
+    next();
   }
 
   function openPoster() {
@@ -1061,43 +1431,52 @@
       scene: "poster",
       from: "hs-poster",
       label:
-        "The poster. Doors, pictures, jars, lanterns, each above an empty box. In pencil: right numbers, wrong order, ask the radio.",
+        "The poster. Doors, jars, frames, lanterns, each above an empty box. The order is not written here.",
       lines: [
         "Four things from this house, and a box under each.",
-        "I have seen all of them tonight.",
+        "I have counted the doors and the jars. The frames are on the red wall.",
       ],
     });
   }
 
-  // Four jars, five places. A jar dropped on another trades places with it.
+  // Four jars, five places. The jars start out of order. Their labels are raised
+  // cells, and read left to right they spell the operator's word for a lamp.
   const JAR_PLACES = [150, 480, 810, 1140, 1470];
-  let jarAt = [0, 1, 2, 3];
+  const JAR_LETTERS = ["m", "p", "a", "l"];
+  let jarAt =
+    Array.isArray(state.jarAt) && state.jarAt.length === 4 ? state.jarAt.slice() : [0, 1, 2, 3];
+
+  function jarsSpellWord() {
+    const word = CODES.ANSWERS.jarWord.toLowerCase();
+    return word.split("").every((ch, place) => JAR_LETTERS[jarAt.indexOf(place)] === ch);
+  }
+
+  function jarMarkup(i) {
+    const cell = CODES.BRAILLE[JAR_LETTERS[i]];
+    return `<button type="button" class="sprite jar" data-jar="${i}" style="${box(JAR_PLACES[jarAt[i]], 336, 296, 444)}" aria-label="A jar with raised dots">
+      <img src="${ART}it-jar${i}.webp${VER}" alt="" draggable="false">
+      <span class="jar-label">${CODES.brailleCellSVG(cell)}</span>
+    </button>`;
+  }
 
   function openShelf() {
-    const had = !!state.solved.shelf;
-    const jars = ["Rust", "C++", "Go", "a moth"];
-    const notes = [
-      "“Rust.” It looks like wire. It behaves like wire.",
-      "“C++.” Ball bearings. A lot of them are loose.",
-      "“Go.” Still growing. Nobody has watered it since 1986.",
-      "No name. A moth with its eyes open.",
-    ];
-    const leftOf = (place) => `${(JAR_PLACES[place] / 19.2).toFixed(2)}%`;
     closeup({
       scene: "shelf",
       from: "hs-shelf",
       label: "Jars on a shelf. Drag a jar, or use the left and right arrow keys, to move it.",
-      stage: `
-        ${had ? "" : sprite("matchbox", 862, 596, 250, 184, "pickable", "Matchbox")}
-        ${jars.map((name, i) => sprite(`jar${i}`, JAR_PLACES[jarAt[i]], 336, 296, 444, "jar", `Jar: ${name}`)).join("")}`,
-      lines: [
-        "Specimens. Somebody labelled the jars and not the shelf.",
-        "The dust is scraped, as if they get moved about.",
-      ],
+      stage: `${[0, 1, 2, 3].map(jarMarkup).join("")}`,
+      lines: jarsSpellWord()
+        ? ["Four cells, read in order. Somebody has already put them right."]
+        : [
+            "Raised dots, on labels. I cannot read them with my eyes.",
+            "Touch one to hear which dots are raised.",
+          ],
       onMount(card) {
         const els = $$(".jar", card);
-        let found = had || !jarAt.includes(2);
-        const settle = () => els.forEach((el, i) => (el.style.left = leftOf(jarAt[i])));
+        const settle = () =>
+          els.forEach((el) => {
+            el.style.left = `${(JAR_PLACES[jarAt[Number(el.dataset.jar)]] / 19.2).toFixed(2)}%`;
+          });
         const move = (i, place) => {
           const from = jarAt[i];
           if (place === from || place < 0 || place >= JAR_PLACES.length) {
@@ -1107,14 +1486,14 @@
           const other = jarAt.indexOf(place);
           if (other >= 0) jarAt[other] = from;
           jarAt[i] = place;
+          state.jarAt = jarAt.slice();
+          saveState();
           settle();
           sfx("jar");
-          if (!found && !jarAt.includes(2)) {
-            found = true;
-            say(["There was something behind that one."]);
-          }
+          if (!state.solved.jars && jarsSpellWord()) solveJars(card);
         };
-        els.forEach((jar, i) => {
+        els.forEach((jar) => {
+          const i = Number(jar.dataset.jar);
           jar.addEventListener("pointerdown", (ev) => {
             if (ev.button) return;
             ev.preventDefault();
@@ -1139,7 +1518,7 @@
               jar.removeEventListener("pointercancel", drop);
               jar.classList.remove("held-jar");
               if (!dragged) {
-                if (e.type === "pointerup") say([notes[i]]);
+                if (e.type === "pointerup") touchCell(i);
                 return;
               }
               let best = 0;
@@ -1154,7 +1533,7 @@
           });
           // Enter and Space arrive as a click with no pointer behind it.
           jar.addEventListener("click", (ev) => {
-            if (ev.detail === 0) say([notes[i]]);
+            if (ev.detail === 0) touchCell(i);
           });
           jar.addEventListener("keydown", (ev) => {
             const d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
@@ -1163,15 +1542,45 @@
             move(i, jarAt[i] + d);
           });
         });
-        const boxEl = $(".pickable", card);
-        if (boxEl) {
-          boxEl.addEventListener("click", () => {
-            state.solved.shelf = true;
-            saveState();
-            pickUp(boxEl, "matchbox", () => say(["One dry match. Somebody saved it."]));
-          });
-        }
+        if (state.solved.jars) addMatchbox(card);
       },
+    });
+  }
+
+  // Touch reads the dots: the raised ones, by number, from the top left.
+  function touchCell(i) {
+    const cell = CODES.BRAILLE[JAR_LETTERS[i]];
+    say([
+      `Raised under the finger: dot${cell.length > 1 ? "s" : ""} ${cell.split("").join(", ")}.`,
+    ]);
+  }
+
+  function solveJars(card) {
+    state.solved.jars = true;
+    saveState();
+    grantMemory("jars");
+    unlockClue("jars");
+    sfx("chime");
+    refreshHotspotStates();
+    say([
+      "The four cells read, left to right, as one word.",
+      "It is the word the operator used for the lamp.",
+    ]);
+    if (card && card.isConnected) addMatchbox(card);
+  }
+
+  function addMatchbox(card) {
+    const stage = $(".stage", card);
+    if (!stage || state.solved.matchbox || $(".pickable", stage)) return;
+    stage.insertAdjacentHTML(
+      "beforeend",
+      sprite("matchbox", 862, 596, 250, 184, "pickable", "Matchbox"),
+    );
+    const match = $(".pickable", stage);
+    match.addEventListener("click", () => {
+      state.solved.matchbox = true;
+      saveState();
+      pickUp(match, "matchbox", () => say(["One dry match. Somebody saved it for the dark."]));
     });
   }
 
@@ -1247,7 +1656,8 @@
 
   function openClock() {
     const solved = !!state.solved.clock;
-    clockTime = solved ? { h: 3, m: 15 } : { h: 7, m: 5 };
+    const answer = CODES.ANSWERS.photoTime;
+    clockTime = solved ? { ...answer } : { h: 7, m: 5 };
     closeup({
       scene: "clock",
       from: "hs-clock",
@@ -1260,7 +1670,12 @@
         </div>`,
       lines: solved
         ? ["It agrees with the photograph now."]
-        : ["The hands are loose.", "This is not when it stopped. Somebody moved them."],
+        : state.solved.photoSeen
+          ? ["The hands are loose.", "The picture keeps a minute. Find it in the picture."]
+          : [
+              "The hands are loose.",
+              "Which minute? I have not looked at the picture properly yet.",
+            ],
       onMount(card) {
         const dial = $(".dial-area", card);
         const hands = { h: $(".hand-hour", card), m: $(".hand-minute", card) };
@@ -1286,12 +1701,12 @@
           window.clearTimeout(settle);
           settle = window.setTimeout(() => {
             if (!card.isConnected || state.solved.clock) return;
-            if (clockTime.h !== 3 || clockTime.m !== 15) {
+            if (clockTime.h !== answer.h || clockTime.m !== answer.m) {
               if (Math.random() < 0.4) {
                 say([
-                  hasItem("old-photo")
-                    ? "Not that minute. I have a picture of the right one."
-                    : "It could be any minute. Somebody must have written it down.",
+                  state.solved.photoSeen
+                    ? "Not that minute. The picture has a different one."
+                    : "It could be any minute. I should look at the picture first.",
                 ]);
               }
               return;
@@ -1433,7 +1848,10 @@
         </div>`,
       lines: open
         ? ["Tally marks, on the inside. They go on too long."]
-        : ["Four wheels, and one word.", "Count what?"],
+        : [
+            "Four wheels, and numbers only.",
+            "Count what the house holds, in the order I was given.",
+          ],
       onMount(card) {
         const door = $(".safe-door", card);
         $$(".wheel", card).forEach((w, i) => {
@@ -1470,7 +1888,7 @@
         const grip = $(".safe-handle", card);
         grip.addEventListener("click", () => {
           if (state.solved.safe) return;
-          if (wheels.join("") !== houseCount()) {
+          if (wheels.join("") !== safeCode()) {
             keypadFails++;
             sfx("error");
             grip.animate(
@@ -1480,9 +1898,9 @@
             say([
               keypadFails < 2
                 ? "It gives a little, then thinks better of it."
-                : state.solved.radio
-                  ? "The voice gave an order. I should walk the house and count again."
-                  : "Four things to count. I do not know which comes first.",
+                : state.solved.radioDecoded
+                  ? "The order is in the radio. Count again, and count honestly."
+                  : "Four counts, in an order I have not been given yet.",
             ]);
             return;
           }
@@ -1514,57 +1932,57 @@
   }
 
   function openTypewriter() {
-    const done = state.memories.includes("sentence");
-    const hasPhoto = !!state.solved.typewriter;
+    const solved = !!state.solved.typewriter;
+    const plain = CODES.ANSWERS.cipherPlain.toLowerCase();
     closeup({
       scene: "letter",
       from: "hs-typewriter",
       label: "The page in the typewriter",
       stage: `
-        ${hasPhoto ? "" : sprite("photo", 1345, 380, 420, 315, "pickable tucked", "Photograph")}
         <div class="typed" style="${box(580, 50, 730, 700)}">
-          <p>14 July 1986. Still raining.</p>
-          <p>It only moves when the picture cuts. The room went dark for one minute, and when the light came back there was another chair.</p>
-          <p>I have not looked at it directly. I have been telling myself:</p>
-          <p>There is no point of being afraid of something. You either can solve it or <input class="letter-blank ${done ? "filled" : ""}" value="${done ? "can't." : ""}" ${done ? "readonly" : ""} maxlength="12" size="9" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The missing last word"></p>
+          <p class="typed-date">14 July 1986. Still raining.</p>
+          <p>It only moves when the <input class="letter-blank ${solved ? "filled" : ""}" value="${solved ? plain : ""}" ${solved ? "readonly" : ""} maxlength="12" size="9" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The word the cipher hides"> cuts.</p>
+          <p class="cipher-line">Enciphered with the lamp's word, repeated letter by letter:</p>
+          <p class="cipher" aria-label="Ciphertext">${CODES.ANSWERS.cipherText.split("").join(" ")}</p>
+          <p>There is no point of being afraid of something. You either can solve it or can't.</p>
         </div>`,
-      lines: hasPhoto
-        ? ["The last line is still waiting for a word."]
-        : ["The keys are warm.", "There is a photograph caught in the roller."],
+      lines: solved
+        ? ["The carriage goes back by itself.", "Something is caught in the roller."]
+        : ["The keys are warm.", "The line is enciphered. The key is a word you already have."],
       onMount(card) {
         unlockClue("typewriter");
-        grantMemory("typewriter");
-        const photo = $(".pickable", card);
-        if (photo) {
-          photo.addEventListener("click", () => {
-            state.solved.typewriter = true;
-            saveState();
-
-            pickUp(photo, "old-photo", () =>
-              say(["This room, from behind whoever was typing.", "I should look at it properly."]),
-            );
-          });
-        }
         const blank = $(".letter-blank", card);
+        if (solved) addPhoto(card);
         const finish = () => {
-          blank.value = "can't.";
+          if (state.solved.typewriter) return;
+          state.solved.typewriter = true;
+          saveState();
+          blank.value = plain;
           blank.readOnly = true;
           blank.classList.add("filled");
-          if (state.memories.includes("sentence")) return;
+          grantMemory("typewriter");
           grantMemory("sentence");
           unlockClue("last-word");
           sfx("carriage");
-          say(["The carriage goes back by itself."]);
+          refreshHotspotStates();
+          window.setTimeout(() => addPhoto(card), 900);
+          say(["The carriage goes back by itself.", "Something is caught in the roller."]);
         };
         const check = () => {
-          if (!blank.readOnly && /can['\u2018\u2019]?t\.?$/i.test(blank.value.trim())) finish();
+          if (!state.solved.typewriter && blank.value.trim().toLowerCase() === plain) finish();
         };
         blank.addEventListener("input", () => {
           sfx("type");
           check();
         });
+        blank.addEventListener("keydown", (ev) => {
+          if (ev.key !== "Enter") return;
+          say([
+            state.solved.typewriter ? "It is finished." : "That is not the word the cipher gives.",
+          ]);
+        });
         $(".typed", card).addEventListener("click", () => blank.focus({ preventScroll: true }));
-        if (!done && !window.matchMedia("(pointer: coarse)").matches)
+        if (!solved && !window.matchMedia("(pointer: coarse)").matches)
           blank.focus({ preventScroll: true });
         // The machine has the keyboard while this page is open, wherever focus is.
         // Otherwise the browser starts a find-in-page with the first letter.
@@ -1574,11 +1992,7 @@
             return;
           }
           if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
-          if (ev.target === blank) {
-            if (ev.key === "Enter")
-              say([blank.readOnly ? "It is finished." : "That is not the word."]);
-            return;
-          }
+          if (ev.target === blank) return;
           if (ev.key === "Backspace" || (ev.key.length === 1 && ev.key !== " ")) {
             ev.preventDefault();
             if (blank.readOnly) return;
@@ -1593,6 +2007,28 @@
         };
         window.addEventListener("keydown", onKey, true);
       },
+    });
+  }
+
+  // The photograph comes out of the roller once the cipher is solved, until it is taken.
+  function addPhoto(card) {
+    if (!card.isConnected || state.solved.photoTaken || hasItem("old-photo") || state.easel) return;
+    const stage = $(".stage", card);
+    if (!stage || $(".pickable", stage)) return;
+    stage.insertAdjacentHTML(
+      "beforeend",
+      sprite("photo", 1345, 380, 420, 315, "pickable tucked", "Photograph"),
+    );
+    const photo = $(".pickable", stage);
+    photo.addEventListener("click", () => {
+      state.solved.photoTaken = true;
+      saveState();
+      pickUp(photo, "old-photo", () =>
+        say([
+          "This room, from behind whoever was typing.",
+          "I should stand it up somewhere and look at it properly.",
+        ]),
+      );
     });
   }
 
@@ -1851,26 +2287,6 @@
 
   /* ------------------------------------------------------------- shortcuts */
 
-  function openItem(id) {
-    const item = C.items[id];
-    if (!item) return;
-    const big = id === "old-photo";
-    const sizes = {
-      matchbox: [420, 308],
-      "brass-key": [270, 460],
-      "old-photo": [1000, 750],
-      "rune-stone": [480, 224],
-    };
-    const [w, h] = sizes[id] || [460, 460];
-    closeup({
-      scene: "cloth",
-      label: `${item.name}. ${big ? "The clock in the photograph: short hand just past three, long hand on the three." : ""}`,
-      className: "inspect",
-      stage: `<img class="sprite held" style="${box(960 - w / 2, (big ? 470 : 500) - h / 2, w, h)}" src="${itemSrc(id)}" alt="" draggable="false">`,
-      lines: [item.description, item.lore, item.use],
-    });
-  }
-
   /* ---------------------------------------------------------------- journal */
 
   // Older saves may remember files that are no longer kept here.
@@ -2126,7 +2542,7 @@
                 <article class="clue-card">
                   <span class="clue-mark" aria-hidden="true">✎</span>
                   <h3>${C.clues[id].title}</h3>
-                  <p>${C.clues[id].text}</p>
+                  ${C.clues[id].html || `<p>${C.clues[id].text}</p>`}
                 </article>`,
               )
               .join("")}</div>`
@@ -2145,27 +2561,39 @@
     `;
   }
 
+  // Hints get more pointed as the chain goes on, but none of them is an answer.
   function contextualHint() {
     const s = state.solved;
     const lit = document.body.classList.contains("lamp-lit");
-    if (!s.lamp && !hasItem("matchbox")) {
-      return "Nothing can be read in the dark. Look behind the jars in the workshop.";
+    if (!state.clues.includes("primer")) {
+      return "The frame in the workshop hangs crooked. Something behind it is written for the fingers.";
     }
-    if (!s.lamp) return "You have one match. The study has one lamp.";
+    if (!s.jars)
+      return "The jars are labelled in raised dots. Read them the way the primer teaches, and put them in order.";
+    if (!s.lamp && !hasItem("matchbox"))
+      return "Something on the shelf was hiding a match. Read the jars, and look behind them.";
+    if (!s.lamp)
+      return "Nothing can be read in the dark. You have one match, and the study has one lamp.";
     if (!lit) return "Light the lamp again. Please.";
     if (!s.typewriter)
-      return "The operator was typing when it happened. The page is still in the machine.";
+      return "The operator's last page is still in the machine, enciphered with the word the shelf spelled.";
+    if (!s.photoSeen) {
+      return state.easel
+        ? "The picture is standing on the easel. Look at it for longer than you think you need."
+        : "The photograph has a place in the gallery, on the easel. Pick it up and put it down there.";
+    }
     if (!s.clock)
-      return "Open your pockets and look at the photograph. Look at the wall in it, not the chair.";
-    if (!s.mirror) return "The clock is right now. Your reflection was waiting for that.";
-    if (!s.radio) return "The fuse came out of something that hums, in the workshop.";
-    if (!s.drawer && !hasItem("brass-key")) {
-      return "The workshop frame hangs crooked. The operator hid something behind it.";
-    }
-    if (!s.drawer) return "A desk key. There is one desk.";
-    if (!s.safe) {
-      return "The poster says what to count. The radio says in what order. Lanterns are on the veranda, by the doors.";
-    }
+      return "The clock on the wall and the clock in the picture disagree. Trust the picture.";
+    if (!s.mirror) return "The reflection keeps time with you. It is holding something out.";
+    if (!s.radio) return "A fuse goes into something that hums. The hum is in the workshop.";
+    if (!s.radioDecoded)
+      return "The radio is keying a message. Some of the letters are on the card, the rest you have to hear.";
+    if (!s.drawer)
+      return hasItem("brass-key")
+        ? "One desk. One key."
+        : "The desk is locked. Its key was behind the crooked picture.";
+    if (!s.safe)
+      return "Count the house, in the order the radio gave you. Doors, jars, frames, lanterns.";
     if (!s.chest) return "Both halves. The chest in the study is not a chest.";
     return "The tape is over. Anything you find now, you find for yourself.";
   }
@@ -2572,19 +3000,6 @@
       typed = "";
       sfx("success");
       hint("The archive knows your name. It always did.");
-    } else if (word.endsWith("cant")) {
-      typed = "";
-      if (!state.memories.includes("sentence")) {
-        grantMemory("sentence");
-        unlockClue("last-word");
-        sfx("paper");
-        hint(
-          "The typewriter finishes its sentence: “…or you can't. Either way, the room waits.”",
-          7000,
-        );
-      } else {
-        hint("The sentence is finished. The keys are quiet now.");
-      }
     }
     if (typed.length > 32) typed = typed.slice(-32);
   }
@@ -2623,15 +3038,7 @@
 
   /* ------------------------------------------------------------------- boot */
 
-  const LOOSE = [
-    {
-      layer: 3,
-      art: "photo",
-      at: [900, 486, 74, 56],
-      turn: 9,
-      gone: () => state.solved.typewriter,
-    },
-  ];
+  const LOOSE = [];
   function buildLoose() {
     for (const thing of LOOSE) {
       const el = document.createElement("img");
@@ -2660,6 +3067,7 @@
   }
 
   function onRoomChange(ev) {
+    endObserve();
     // A thought belongs to the room it was had in.
     const here = ev.detail ? `${ev.detail.type}${ev.detail.wall}` : "";
     if (here !== lastRoomKey && started) say([]);
@@ -2705,6 +3113,7 @@
     updateTape();
     updateJournalCount();
     renderInventory();
+    renderEasel();
     updateSoundUI();
     updateLayers(window.Room ? window.Room.getState() : null);
     updateLocation(window.Room ? window.Room.getState() : null);
@@ -2716,11 +3125,37 @@
       const names = ["frame", "shelf", "radio", "poster", "drawer", "clock", "mirror", "safe"];
       names.push("letter", "gramophone", "chest", "books", "paper", "book", "cloth");
       for (const name of names) new Image().src = `${ART}close-${name}.webp${VER}`;
-      const loose = ["picture", "drawerfront", "reflection", "safedoor", "handle", "chestlid"];
+      const loose = [
+        "picture",
+        "drawerfront",
+        "reflection",
+        "safedoor",
+        "handle",
+        "chestlid",
+        "jar0",
+        "jar1",
+        "jar2",
+        "jar3",
+        "matchbox",
+      ];
       for (const name of loose) new Image().src = `${ART}it-${name}.webp${VER}`;
     }, 1200);
     if (window.CubeAudio) window.CubeAudio.init();
     initAudioGesture();
+    // Looking at the picture on the easel stops when the visitor looks elsewhere.
+    scene.addEventListener(
+      "click",
+      (ev) => {
+        if (!observing) return;
+        if (ev.target.closest && ev.target.closest("#easel-photo, #hs-easel, .observe-caption"))
+          return;
+        endObserve();
+      },
+      true,
+    );
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && observing) endObserve();
+    });
     scheduleAmbient();
 
     if (!state.memories.includes("first-step")) {

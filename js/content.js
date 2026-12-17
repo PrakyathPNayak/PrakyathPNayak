@@ -5,6 +5,8 @@
 (() => {
   "use strict";
 
+  const CODES = window.CODES;
+
   const ICONS = {
     reel: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 0 0 24l-2-5 4-4-4-5 4-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="10" cy="12" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="20" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
     reelTwo: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 1 0 24l-2-5 4-4-4-5 4-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="22" cy="12" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="22" cy="20" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
@@ -256,71 +258,79 @@
       "Embrione / Kannada Koota: design club, IT domain.",
     ],
 
-    /* THE STORY. Monsoon, 1986. A night operator at a small relay station taped
-     * one last broadcast in this house. The power failed before the end, so the
-     * tape never stopped. The room has been replaying that night ever since, and
-     * each time there is one more chair in it than there should be. */
+    /* THE STORY. See docs/story.md for the full version. Monsoon, 1986. V., a
+     * night operator who has lost most of their sight, runs a late show from a
+     * house with four walls. The power fails during the last broadcast. V. keeps
+     * the signal alive by Morse and by touch, hides a primer and the lamp's word
+     * in Braille, and leaves the reel in two halves. The chair is the listener,
+     * and it is waiting for the next operator to finish the tape. */
+    house: { doors: 3, jars: 4, lanterns: 2 },
+
     items: {
       matchbox: {
         name: "Matchbox",
         icon: ICONS.match,
-        description: "Damp cardboard, one dry match. The label is a moth with open eyes.",
-        lore: "Found behind the jars. Somebody saved the last one.",
-        use: "There is a lamp in the study that has been out for a long time.",
+        description: "Damp cardboard, one dry match. The label is a moth with its eyes open.",
       },
       "brass-key": {
         name: "Brass key",
         icon: ICONS.key,
-        description: "Small, cold, and heavier than it looks. The bow is cut like a moth.",
-        lore: "Found behind the crooked frame, where the operator hid it from the sitter.",
-        use: "It is a desk key, not a door key.",
+        description:
+          "Small and cold. The bow is cut like a moth. It is a desk key, not a door key.",
       },
       "old-photo": {
         name: "Photograph",
         icon: ICONS.photo,
+        image: true,
         description:
-          "The study, taken from behind whoever was typing. The lamp is lit. The clock is running.",
-        lore: "On the back, in pencil: “the minute before. look at the wall, not at the chair.”",
-        use: "The clock in the picture does not agree with the clock on the wall.",
+          "The study, taken from behind whoever was typing. There is a chair in the corner of it, which is an ordinary chair, and that is worse.",
       },
       "rune-stone": {
         name: "Glass fuse",
         icon: ICONS.fuse,
-        description: "A radio fuse, still good. It is warm, as if it had just been taken out.",
-        lore: "The reflection was holding it. Now you are.",
-        use: "Something in the workshop hums but does not speak.",
+        description:
+          "A radio fuse, still good. It is warm, as if it has just come out of something that was running.",
       },
       "shard-one": {
         name: "Reel, first half",
         icon: ICONS.reel,
-        description: "Half a tape reel, snapped clean down the middle. The tape on it is not cut.",
-        lore: "Locked in the desk. Label: A SHINY CUBE · NIGHT BROADCAST · 1 of",
-        use: "It needs its other half, and something to play it on.",
+        description:
+          "Half a tape reel, snapped clean down the middle. The tape on it is not cut. Label: A SHINY CUBE · NIGHT BROADCAST · 1 of",
       },
       "shard-two": {
         name: "Reel, second half",
         icon: ICONS.reelTwo,
-        description: "The other half. Held near the first, the loose ends of tape reach out.",
-        lore: "Locked in the wall. Label: 1 · DO NOT PLAY TO THE END",
-        use: "It needs its other half, and something to play it on.",
+        description:
+          "The other half. Its label is torn: 1 · DO NOT PLAY TO THE END. The loose ends of tape reach toward the first half.",
       },
       cube: {
         name: "The last broadcast",
         icon: ICONS.tape,
         description: "One reel, whole again. The counter reads 00:00 and has stopped moving.",
-        lore: "The night is over. It only needed somebody to watch it finish.",
-        use: "It has already been played. It remembers you watching.",
       },
     },
 
     clues: {
       frame: {
         title: "Note behind the frame",
-        text: "“I have locked the first half in the desk and the second half in the wall. If it cannot find the tape it cannot sit down. Keep the lamp lit. V., night operator.”",
+        text: "“The first lesson is the alphabet with the dots, the one you can feel. The second is the lamp. I have written the lamp's word on the shelf, where a blind hand looks first. Keep the reel in two halves until you can hear the end. V.”",
+      },
+      primer: {
+        title: "The primer",
+        text: "“a to j, in the order I taught you. k to t are the same cells with dot three added. u, v, x, y and z are a to e with dots three and six added. w will not follow the rule. It never did.”",
+        html: `<p>A Braille primer, folded in the frame. The first ten letters are set out in full:</p>${CODES.brailleChartHTML("abcdefghij".split(""))}<p class="primer-rule">“a to j, in the order I taught you. k to t are the same cells with dot three added. u, v, x, y and z are a to e with dots three and six added. w will not follow the rule. It never did.”</p>`,
+      },
+      jars: {
+        title: "The word on the shelf",
+        text: "Four labels, four cells. Read in order, left to right, they spell the word the operator used for the lamp. It is also the key to anything the operator enciphered.",
       },
       typewriter: {
         title: "The operator's last page",
-        text: "“It only moves when the picture cuts. The room went dark for one minute and when the light came back there was another chair.” A photograph was caught in the roller.",
+        text: `“It only moves when the picture cuts.” The line is enciphered with the lamp's word, repeated letter by letter. The cipher reads ${CODES.ANSWERS.cipherText}.`,
+      },
+      photo: {
+        title: "The minute",
+        text: "The chair in the photograph is occupied. The clock in it is still running, and it does not agree with the clock on the wall. Set the wall to the picture, not the picture to the wall.",
       },
       clock: {
         title: "The minute it happened",
@@ -330,13 +340,13 @@
         title: "What the reflection held",
         text: "It was holding a fuse. It let you have it, which is not the same as giving it to you.",
       },
-      safe: {
-        title: "HOW MANY?",
-        text: "The gate poster shows four things from this house: a door, a frame, a jar, a lantern. Each has an empty box beneath it. Counting is easy. The order is not on the poster.",
-      },
       radio: {
         title: "Station identification",
-        text: "“First the lanterns, so it can see. Then the jars. Then every picture on the red wall. The doors last. Always the doors last.”",
+        text: `“${CODES.ANSWERS.message}.” Count each thing in the order it was sent. The numbers are the lock, and the order is the key.`,
+      },
+      safe: {
+        title: "HOW MANY?",
+        text: "The gate poster shows four things from this house: doors, jars, frames, lanterns. Each has an empty box beneath it. Counting is easy. The order is on the radio.",
       },
       gramophone: {
         title: "Room tone",
@@ -376,7 +386,7 @@
       },
       "last-word": {
         title: "The blank line",
-        text: "You finished the sentence. The typewriter carriage returned by itself.",
+        text: "You put the word in the blank. The carriage returned by itself, which it had never done for anyone else.",
       },
       remember: {
         title: "Rewind",
@@ -397,21 +407,39 @@
         auto: true,
       },
       {
+        id: "primer",
+        title: "Folded Dots",
+        text: "The frame hid a primer for the blind, and a key.",
+        secret: false,
+      },
+      {
+        id: "jars",
+        title: "The Word on the Shelf",
+        text: "Four cells, read in order. The shelf was spelling something.",
+        secret: false,
+      },
+      {
         id: "brass-key",
         title: "Behind the Picture",
         text: "The operator hid a key where a tidy person would find it.",
         secret: false,
       },
       {
-        id: "drawer",
-        title: "First Half",
-        text: "The desk gave up half a reel.",
+        id: "typewriter",
+        title: "The Last Page",
+        text: "You deciphered the operator's line and typed what it meant.",
+        secret: false,
+      },
+      {
+        id: "photo",
+        title: "The Chair in the Picture",
+        text: "You stood the picture up and looked at it until it looked back.",
         secret: false,
       },
       {
         id: "timekeeper",
         title: "The Minute It Happened",
-        text: "You set the clock to the photograph.",
+        text: "You set the clock to the minute the picture kept.",
         secret: false,
       },
       {
@@ -421,15 +449,21 @@
         secret: false,
       },
       {
-        id: "safe",
-        title: "Second Half",
-        text: "You counted the house, and the wall opened.",
+        id: "radio",
+        title: "Station Identification",
+        text: "You keyed back what the radio was saying, and it stopped asking.",
         secret: false,
       },
       {
-        id: "radio",
-        title: "Station Identification",
-        text: "You gave the radio its voice back.",
+        id: "safe",
+        title: "Count the House",
+        text: "You counted the doors, the jars, the frames and the lanterns, in the order you were given.",
+        secret: false,
+      },
+      {
+        id: "drawer",
+        title: "First Half",
+        text: "The desk gave up half a reel.",
         secret: false,
       },
       {
@@ -439,9 +473,15 @@
         secret: false,
       },
       {
-        id: "typewriter",
-        title: "The Last Page",
-        text: "You read what the operator was typing.",
+        id: "cube",
+        title: "Spliced",
+        text: "Two halves, one tape.",
+        secret: false,
+      },
+      {
+        id: "memory",
+        title: "End of Tape",
+        text: "You watched it to the end. Nobody had before.",
         secret: false,
       },
       {
@@ -489,20 +529,8 @@
       {
         id: "sentence",
         title: "The Last Word",
-        text: "You finished the typewriter's sentence. It was not afraid of you.",
+        text: "You put the operator's last word in the blank. It was not afraid of you.",
         secret: true,
-      },
-      {
-        id: "cube",
-        title: "Spliced",
-        text: "Two halves, one tape.",
-        secret: false,
-      },
-      {
-        id: "memory",
-        title: "End of Tape",
-        text: "You watched it to the end. Nobody had before.",
-        secret: false,
       },
       {
         id: "return",
@@ -534,7 +562,7 @@
     ending: {
       lines: [
         "The tape runs. The rain on it is tonight's rain.",
-        "The operator looks into the lens and says good night.",
+        "The operator says good night to the lens, by feel, the way V. always did.",
         "Behind the camera, a chair scrapes back.",
         "Somebody gets up, and goes home.",
       ],
@@ -549,23 +577,26 @@
 
     help: [
       "Move through the room with the arrows, WASD, or a swipe.",
-      "Look closely, and count things. Nothing here is decoration, and no answer is written down for you.",
+      "Look closely, count, and read. Nothing here is decoration, and no answer is written down for you.",
+      "Click something in your pockets to highlight it and hear what it is. A picture can be stood on the easel in the gallery.",
+      "The telegraph key takes a press for a dot and a hold for a dash. Space keys it; Enter ends a letter; / ends a word.",
       "Keys: J journal · M sound · H help · F fullscreen · ESC close.",
       "Your progress is stored in this browser.",
     ],
 
     whispers: [
       "The wallpaper has its eyes open.",
-      "It only moves when the picture cuts.",
+      "The dots are raised. Run a finger over them.",
       "You have been in this room longer than the tape is.",
       "Wood creaks. You are standing still.",
       "Turn around. Not yet.",
-      "The fan is covering another sound.",
+      "Short is a dot. Long is a dash. The room knows the difference.",
       "How many chairs were there when you came in?",
       "The gate was never locked. It was counting.",
       "Your reflection blinked second.",
       "The rain stops for exactly one frame.",
       "Somebody left their sandals at the door. They are wet.",
+      "Somewhere in the walls, a telegraph key is waiting for a hand.",
       "Do not let the lamp go out.",
     ],
   };
