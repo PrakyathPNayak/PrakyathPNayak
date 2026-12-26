@@ -1,4 +1,8 @@
-from ink import *
+import math
+try:
+    from .ink import INK, Scene, damask, moth, room, rosette, screw, vine
+except ImportError:
+    from ink import INK, Scene, damask, moth, room, rosette, screw, vine
 
 
 def wall():
@@ -137,7 +141,6 @@ def chair(sitter=False):
         s.solid("M150 22Q190 22 190 70Q190 100 174 114Q226 126 232 190L240 292Q244 330 236 420H196Q200 340 172 316H128Q100 340 104 420H64Q56 330 60 292L68 190Q74 126 126 114Q110 100 110 70Q110 22 150 22Z", "#0a0910", (56, 22, 188, 398), sw=4, hatch=False, light=False, shade=.01)
         r = s.r; c = s.clip("M150 26Q186 26 186 70Q186 112 150 114Q114 112 114 70Q114 26 150 26Z")
         s.raw(f'<g clip-path="url(#{c})">' + "".join(f'<rect x="{r.uniform(108,186):.0f}" y="{r.uniform(26,112):.0f}" width="{r.uniform(3,14):.0f}" height="2" fill="{r.choice(["#8fa3a8","#4d5a60","#c8d6d4"])}" opacity="{r.uniform(.2,.8):.2f}"/>' for _ in range(190)) + "</g>")
-    s.raw('')
     return s
 
 

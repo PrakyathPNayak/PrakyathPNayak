@@ -20,20 +20,22 @@
 
   const overlay = document.getElementById("intro");
   const canvas = document.getElementById("film");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas ? canvas.getContext("2d") : null;
   const line1 = document.getElementById("line1");
   const line2 = document.getElementById("line2");
   const hint = document.getElementById("hint");
   const app = document.getElementById("app");
+  if (!overlay || !canvas || !ctx || !app) return;
 
-  document.body.classList.add("locked");
+  document.body.classList.add("locked", "intro-active");
 
   // ---- timeline (ms) ----
   const RISE_MS = 6000; // rise duration; eases into the slow hover
   const T1_MS = RISE_MS + 150; // "A Shiny Cube presents:"
   const T2_MS = RISE_MS + 1000; // "Portfolio: Prakyath P Nayak"
   const HINT_MS = RISE_MS + 1800; // "click anywhere to begin"
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = reducedMql.matches;
 
   // ---- camera / projection state (recomputed on resize) ----
   let W = 0;
@@ -51,11 +53,27 @@
 
   const worldYForScreenY = (sy) => eyeY + ((horizonY - sy) * camD) / focal;
 
+  let dprMql = null;
+  function watchDpr() {
+    if (dprMql && typeof dprMql.removeEventListener === "function") {
+      dprMql.removeEventListener("change", onDprChange);
+    }
+    dprMql = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    if (dprMql && typeof dprMql.addEventListener === "function") {
+      dprMql.addEventListener("change", onDprChange);
+    }
+  }
+  function onDprChange() {
+    resize();
+    watchDpr();
+  }
+
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     DPR = dpr;
-    W = window.innerWidth;
-    H = window.innerHeight;
+    const vv = window.visualViewport;
+    W = Math.round(vv && vv.width ? vv.width : window.innerWidth);
+    H = Math.round(vv && vv.height ? vv.height : window.innerHeight);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -70,11 +88,13 @@
     yEnd = worldYForScreenY(H * 0.55); // resting spot, ~centre
     sizeEnd = Math.max(85, Math.min(130, W * 0.14));
     sizeStart = sizeEnd * 0.3;
+    if (reduced && !done) renderStaticFrame();
   }
   window.addEventListener("resize", resize);
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", resize);
   }
+  watchDpr();
   resize();
 
   // ---- performance: pre-baked film grain + adaptive quality ----
@@ -152,6 +172,9 @@
     return [cx + (focal * x) / depth, horizonY - (focal * (y - eyeY)) / depth, depth];
   }
 
+  // Pre-allocated projected vertex buffer (zero per-frame array churn).
+  const sp = Array.from({ length: 8 }, () => [0, 0, 0]);
+
   function strokeEdge(a, b) {
     ctx.beginPath();
     ctx.moveTo(a[0], a[1]);
@@ -168,24 +191,35 @@
     const jx = glitch > 0 ? (Math.random() - 0.5) * glitch * 9 : 0;
     const jy = glitch > 0 ? (Math.random() - 0.5) * glitch * 5 : 0;
 
-    const sp = V.map(([x, y, z]) => {
-      const [rx, ry, rz] = rotPt(x * size, y * size, z * size, cosY, sinY, cosX, sinX);
-      const [sx, sy, depth] = project(rx, ry + yWorld, rz);
-      return [sx + jx, sy + jy, depth];
-    });
+    let deepest = 0;
+    for (let i = 0; i < V.length; i++) {
+      const vx = V[i][0] * size;
+      const vy = V[i][1] * size;
+      const vz = V[i][2] * size;
+      const x1 = vx * cosY + vz * sinY;
+      const z1 = -vx * sinY + vz * cosY;
+      const y2 = vy * cosX - z1 * sinX;
+      const z2 = vy * sinX + z1 * cosX;
+      const depth = -(z2 - camD);
+      const out = sp[i];
+      out[0] = cx + (focal * x1) / depth + jx;
+      out[1] = horizonY - (focal * (y2 + yWorld - eyeY)) / depth + jy;
+      out[2] = depth;
+      if (depth > sp[deepest][2]) deepest = i;
+    }
 
     // soft depth cue: only the 3 edges meeting at the single farthest
     // vertex draw dimmer: the exact hidden set for a convex cube.
     const lw = Math.max(1, size * 0.012);
-    const deepest = sp.reduce((bi, p, i) => (p[2] > sp[bi][2] ? i : bi), 0);
-    const isBack = (e) => e[0] === deepest || e[1] === deepest;
     ctx.lineWidth = lw;
     ctx.lineCap = "round";
     for (const back of [true, false]) {
       // behind first, so front edges overlap cleanly
       ctx.strokeStyle = back ? "rgba(242,232,201,0.3)" : "rgba(242,232,201,0.9)";
-      for (const e of EDGES) {
-        if (isBack(e) !== back) continue;
+      for (let i = 0; i < EDGES.length; i++) {
+        const e = EDGES[i];
+        const edgeBack = e[0] === deepest || e[1] === deepest;
+        if (edgeBack !== back) continue;
         strokeEdge(sp[e[0]], sp[e[1]]);
       }
     }
@@ -275,13 +309,13 @@
     ph: Math.random() * Math.PI * 2,
   }));
 
-  function drawDust(t) {
+  function drawDust(t, dtSec) {
     ctx.save();
     ctx.fillStyle = "rgba(242,232,201,0.13)";
     for (let i = 0; i < dust.length; i++) {
       if (lowQ && i & 1) continue; // halve the dust on weak hardware
       const d = dust[i];
-      d.y -= d.s / 60;
+      d.y -= d.s * dtSec;
       if (d.y < -0.02) {
         d.y = 1.02;
         d.x = Math.random();
@@ -327,16 +361,31 @@
   let glitchUntil = 0;
 
   // staggered title cards (DOM, so fonts stay crisp)
-  const showAfter = (el, ms) =>
-    window.setTimeout(() => el.classList.add("show"), reduced ? ms / 4 : ms);
+  const titleTimers = [];
+  const showAfter = (el, ms) => {
+    if (!el) return;
+    titleTimers.push(window.setTimeout(() => el.classList.add("show"), reduced ? ms / 6 : ms));
+  };
   showAfter(line1, T1_MS);
   showAfter(line2, T2_MS);
   showAfter(hint, HINT_MS);
 
+  function renderStaticFrame() {
+    ctx.fillStyle = "#0a0a0c";
+    ctx.fillRect(0, 0, W, H);
+    drawCube(yEnd, REST_YAW, REST_TILT, sizeEnd, 0);
+    drawGuides();
+  }
+
   let raf = 0;
   function frame(now) {
+    if (done || document.hidden || reduced) {
+      raf = 0;
+      return;
+    }
     // adaptive quality: sustained slow frames degrade effects gracefully
     const dt = Math.min(now - lastNow, 100);
+    const dtSec = dt / 1000;
     lastNow = now;
     frameNo++;
     emaDt = emaDt * 0.95 + dt * 0.05;
@@ -348,7 +397,7 @@
     }
 
     const el = now - t0;
-    const p = clamp01(el / (reduced ? 400 : RISE_MS));
+    const p = clamp01(el / RISE_MS);
     const e = easeOutCubic(p); // brisk but softened launch, long settle into idle
 
     let yWorld;
@@ -358,22 +407,21 @@
     if (p < 1) {
       // Act 1: rise + spin, growing as it approaches
       yWorld = lerp(yStart, yEnd, e);
-      // turn runs on its own softer curve so it stays lazy while the rise zips
-      rotY = lerp(0, REST_YAW, easeOutCubic(p));
+      rotY = lerp(0, REST_YAW, e);
       rotX = lerp(0.35, REST_TILT, e);
       size = lerp(sizeStart, sizeEnd, e);
     } else {
       // Act 2 (loops): gentle hover + slow sway; glitch bursts
-      const idle = (now - (t0 + (reduced ? 400 : RISE_MS))) / 1000;
+      const idle = (now - (t0 + RISE_MS)) / 1000;
       const blend = Math.min(1, idle / 1.2); // fade the drift in: no pop
-      yWorld = yEnd + (reduced ? 0 : Math.sin(idle * 0.95) * 6 * blend);
-      rotY = REST_YAW + (reduced ? 0 : Math.sin(idle * 0.55) * 0.07 * blend);
-      rotX = REST_TILT + (reduced ? 0 : Math.sin(idle * 0.75) * 0.02 * blend);
+      yWorld = yEnd + Math.sin(idle * 0.95) * 6 * blend;
+      rotY = REST_YAW + Math.sin(idle * 0.55) * 0.07 * blend;
+      rotX = REST_TILT + Math.sin(idle * 0.75) * 0.02 * blend;
       size = sizeEnd;
     }
 
     let glitch = 0;
-    if (!reduced && p >= 1) {
+    if (p >= 1) {
       if (now > nextGlitch) {
         glitchUntil = now + 130 + Math.random() * 140;
         nextGlitch = now + 1600 + Math.random() * 2400;
@@ -384,37 +432,114 @@
     ctx.fillStyle = "#0a0a0c";
     ctx.fillRect(0, 0, W, H);
 
-    // top outer corners for the construction lines (approx: extremes of top face)
     drawCube(yWorld, rotY, rotX, size, glitch);
     drawGuides();
-    drawDust(now);
+    drawDust(now, dtSec);
     drawGrainAndScratch(frameNo);
 
     if (!done) raf = requestAnimationFrame(frame);
   }
 
-  // ---- dismissal: any key / click / tap ----
+  function onVisibility() {
+    if (done || reduced) return;
+    if (document.hidden) {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    } else if (!raf) {
+      lastNow = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  }
+  document.addEventListener("visibilitychange", onVisibility);
+
+  // ---- dismissal: primary click / tap / non-modifier key ----
   let done = false;
   let armed = false;
+  let pendingSkip = false;
   const waiters = [];
   window.setTimeout(() => {
     armed = true;
+    if (pendingSkip) complete();
   }, 400);
 
+  const IGNORE_KEYS = new Set([
+    "Tab",
+    "Shift",
+    "Control",
+    "Alt",
+    "Meta",
+    "CapsLock",
+    "NumLock",
+    "ScrollLock",
+    "Dead",
+    "Process",
+    "Unidentified",
+  ]);
+
+  function onPointerDismiss(ev) {
+    if (ev.button && ev.button > 0) return;
+    complete();
+  }
+
+  function onKeyDismiss(ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (typeof ev.key !== "string" || IGNORE_KEYS.has(ev.key) || /^F\d{1,2}$/.test(ev.key)) {
+      return;
+    }
+    complete();
+  }
+
+  function onRotateChange(ev) {
+    if (pendingSkip && !(ev.detail && ev.detail.blocked)) {
+      complete();
+    }
+  }
+
+  function finishHide() {
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    window.removeEventListener("resize", resize);
+    if (window.visualViewport) {
+      window.visualViewport.removeEventListener("resize", resize);
+    }
+    if (dprMql && typeof dprMql.removeEventListener === "function") {
+      dprMql.removeEventListener("change", onDprChange);
+    }
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("rotate:change", onRotateChange);
+    overlay.hidden = true;
+  }
+
   function complete() {
-    if (done || !armed) return;
+    if (done) return;
+    if (!armed) {
+      pendingSkip = true;
+      return;
+    }
     // Landscape gate (see js/mobile.js): portrait-mobile taps must only see
     // the rotate overlay, never dismiss the intro behind it.
     if (document.body.classList.contains("needs-rotate")) return;
     done = true;
-    window.removeEventListener("pointerdown", complete);
+    pendingSkip = false;
+    while (titleTimers.length) window.clearTimeout(titleTimers.pop());
+    window.removeEventListener("pointerdown", onPointerDismiss);
     window.removeEventListener("touchstart", complete);
-    window.removeEventListener("keydown", complete);
+    window.removeEventListener("keydown", onKeyDismiss);
+    window.removeEventListener("rotate:change", onRotateChange);
     // Go immersive synchronously inside the dismiss gesture: awaiting here
     // would lose transient activation and the browser would reject.
     if (window.Mobile && typeof window.Mobile.enterImmersive === "function") {
       window.Mobile.enterImmersive();
     }
+    // Unhide #app BEFORE dispatching intro:complete so room dimensions,
+    // lamp state, focus, and mystery HUD are ready with zero dead gap.
+    app.hidden = false;
+    document.body.classList.remove("locked", "intro-active");
+    overlay.setAttribute("aria-hidden", "true");
     overlay.classList.add("leaving");
     window.dispatchEvent(new CustomEvent("intro:complete"));
     for (const fn of waiters.splice(0)) {
@@ -424,28 +549,39 @@
         /* waiter errors must not break dismissal */
       }
     }
-    window.setTimeout(() => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-      if (window.visualViewport) {
-        window.visualViewport.removeEventListener("resize", resize);
+    const roomView = document.getElementById("room-view");
+    if (roomView && typeof roomView.focus === "function") {
+      try {
+        roomView.focus({ preventScroll: true });
+      } catch {
+        /* ignore */
       }
-      overlay.hidden = true;
-      app.hidden = false;
-      document.body.classList.remove("locked");
-    }, 650);
+    }
+    if (reduced) finishHide();
+    else window.setTimeout(finishHide, 650);
   }
 
-  window.addEventListener("pointerdown", complete);
+  window.addEventListener("pointerdown", onPointerDismiss);
   window.addEventListener("touchstart", complete, { passive: true });
-  window.addEventListener("keydown", complete);
-  overlay.focus({ preventScroll: true });
+  window.addEventListener("keydown", onKeyDismiss);
+  window.addEventListener("rotate:change", onRotateChange);
+  const startBtn = document.getElementById("intro-start");
+  if (startBtn) {
+    startBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      complete();
+    });
+    startBtn.focus({ preventScroll: true });
+  } else {
+    overlay.focus({ preventScroll: true });
+  }
 
   // Accessibility / deep-link helper: `?skipintro` or `#room` opens straight
   // into the archive (also useful for screenshots and returning visitors).
   try {
     const params = new URLSearchParams(window.location.search);
     if (params.has("skipintro") || window.location.hash === "#room") {
+      pendingSkip = true;
       window.setTimeout(complete, 700);
     }
   } catch {
@@ -460,5 +596,6 @@
     skip: complete,
   };
 
-  raf = requestAnimationFrame(frame);
+  if (reduced) renderStaticFrame();
+  else raf = requestAnimationFrame(frame);
 })();

@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -16,7 +19,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -25,7 +28,10 @@ jobs:
       - name: Syntax check
         run: npm run check
 
-      - name: Unit tests
+      - name: Python art scripts syntax check
+        run: python3 -m py_compile tools/art/*.py
+
+      - name: Unit and invariant tests
         run: npm test
 
       - name: Format check

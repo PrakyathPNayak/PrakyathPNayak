@@ -37,7 +37,6 @@
       description:
         "I saw this in a reel once and decided to draw it. I no longer can find the source of it 🥀",
       src: "images/drawing_3.webp",
-      fallback: "images/drawing_3.png",
       aspect: 0.707,
       left: 9.5,
       bottom: 52.0,
@@ -49,9 +48,8 @@
       type: "image",
       name: "Sketchbook Studies",
       description:
-        "I have this small book where I do quick skectes when I'm bored. These are the first four drawings from it!",
+        "I have this small book where I do quick sketches when I'm bored. These are the first four drawings from it!",
       src: "images/drawing_6.webp",
-      fallback: "images/drawing_6.jpeg",
       aspect: 0.562,
       left: 23.8,
       bottom: 52.0,
@@ -63,10 +61,10 @@
       type: "video",
       name: "Ayasa - The Reason Why (Piano Cover)",
       description:
-        "The only cover I've managed to produce with a proper synthasia scroll alignment to the piano",
+        "The only cover I've managed to produce with a proper Synthesia scroll alignment to the piano",
       src: "images/thumb_video_1.jpg",
       videoId: "hqhT2fbeE6w",
-      embedUrl: "https://www.youtube.com/embed/hqhT2fbeE6w?si=k1hu1hNOLEJGpmdh",
+      embedUrl: "https://www.youtube-nocookie.com/embed/hqhT2fbeE6w",
       aspect: 16 / 9,
       left: 9.5,
       bottom: 23.0,
@@ -81,8 +79,7 @@
       name: "Freefall",
       description:
         "One day, I had this dream where I kept falling endlessly. There was no ground in sight to be scared of and it was all just sky. That, inspired this.",
-      src: "images/drawing_1.png", // Original uncompressed PNG preserving native linear-sRGB color space
-      fallback: "images/drawing_1.png",
+      src: "images/drawing_1.webp",
       aspect: 0.707,
       left: 34.5,
       bottom: 50.5,
@@ -95,7 +92,6 @@
       name: "The game",
       description: "Art for a horror game we made. Good times!",
       src: "images/drawing_2.webp",
-      fallback: "images/drawing_2.png",
       aspect: 0.707,
       left: 51.0,
       bottom: 50.5,
@@ -108,7 +104,6 @@
       name: "Anya the clueless",
       description: "A work from memory of a scene from Spy x Family",
       src: "images/drawing_4.webp",
-      fallback: "images/drawing_4.png",
       aspect: 16 / 9,
       left: 37.8,
       bottom: 22.0,
@@ -123,7 +118,6 @@
       name: "Boy",
       description: "Redraw of a random sketch I found on Google while browsing something to draw",
       src: "images/drawing_7.webp",
-      fallback: "images/drawing_7.jpeg",
       aspect: 0.702,
       left: 67.5,
       bottom: 52.0,
@@ -135,9 +129,8 @@
       type: "image",
       name: "The Golden Iris",
       description:
-        "I wanted to create an OC at that time. But sadly, this is all the progess I could put towards it.",
+        "I wanted to create an OC at that time. But sadly, this is all the progress I could put towards it.",
       src: "images/drawing_5.webp",
-      fallback: "images/drawing_5.png",
       aspect: 1.081,
       left: 79.5,
       bottom: 56.5,
@@ -152,7 +145,7 @@
         "My attempt at animating a popular character from a popular series (please don't sue me Nintendo🥀)",
       src: "images/thumb_video_2.jpg",
       videoId: "VqTtbqpxFxc",
-      embedUrl: "https://www.youtube.com/embed/VqTtbqpxFxc?si=gPz6NakxIzq7s_LO",
+      embedUrl: "https://www.youtube-nocookie.com/embed/VqTtbqpxFxc",
       aspect: 16 / 9,
       left: 67.5,
       bottom: 23.0,
@@ -182,11 +175,20 @@
     right: document.getElementById("arrow-right"),
   };
 
-  const ASSET_VER = "20261226-1";
+  const ASSET_VER = "20261227-1";
   const withVersion = (url) => {
     if (!url || /^https?:\/\//i.test(url) || /^\/\//.test(url) || url.includes("?v=")) return url;
     return `${url}${url.includes("?") ? "&" : "?"}v=${ASSET_VER}`;
   };
+
+  function isBlocked() {
+    if (window.OverlayLock) return window.OverlayLock.isBlocked();
+    return (
+      document.body.classList.contains("needs-rotate") ||
+      document.body.classList.contains("ui-modal") ||
+      document.body.classList.contains("ending-open")
+    );
+  }
 
   const WALL_SRCS = [
     `images/wall-doors.webp?v=${ASSET_VER}`, // 0: the doors
@@ -238,16 +240,8 @@
     const picture = document.createElement("img");
     picture.src = withVersion(item.src);
     picture.alt = "";
+    picture.decoding = "async";
     picture.draggable = false;
-    picture.onerror = () => {
-      if (item.fallback && !picture.dataset.fallbackTried) {
-        picture.dataset.fallbackTried = "1";
-        picture.onerror = null;
-        picture.src = withVersion(item.fallback);
-      } else {
-        picture.onerror = null;
-      }
-    };
     mat.appendChild(picture);
 
     if (isVideo) {
@@ -264,18 +258,25 @@
     return btn;
   });
 
-  // Preload textures and gallery thumbnails so swaps never flash
-  for (const src of [...WALL_SRCS, CEIL_SRC]) {
+  // Stage preloading lazily to avoid duplicate eager requests and respect saveData.
+  const preloadedSrcs = new Set([WALL_SRCS[0]]);
+  function preloadSrc(src) {
+    if (!src || preloadedSrcs.has(src)) return;
+    const conn = navigator.connection;
+    if (conn && conn.saveData) return;
+    preloadedSrcs.add(src);
     const pre = new Image();
     pre.src = src;
   }
-  for (const btn of doorBtns) {
-    const pre = new Image();
-    pre.src = btn.querySelector("img").getAttribute("src");
-  }
-  for (const item of GALLERY_ITEMS) {
-    const pre = new Image();
-    pre.src = withVersion(item.src);
+  function preloadNeighbors(roomState) {
+    if (roomState.type === "ceiling") {
+      WALL_SRCS.forEach(preloadSrc);
+      return;
+    }
+    const i = roomState.i;
+    preloadSrc(WALL_SRCS[(i + 1) % 4]);
+    preloadSrc(WALL_SRCS[(i + 3) % 4]);
+    preloadSrc(CEIL_SRC);
   }
 
   let started = false;
@@ -339,9 +340,9 @@
     const src = isCeil ? CEIL_SRC : WALL_SRCS[state.i];
 
     img.setAttribute("src", src);
-    img.style.transform = "";
     doors.classList.toggle("open", state.type === "wall" && state.i === DOOR_WALL);
     art.classList.toggle("open", state.type === "wall" && state.i === ART_WALL);
+    preloadNeighbors(state);
     render();
     notify();
   }
@@ -390,12 +391,17 @@
     if (activeVideoIframe) {
       activeVideoIframe.remove();
       activeVideoIframe = null;
+      if (window.CubeAudio && window.CubeAudio.setVideoDuck) {
+        window.CubeAudio.setVideoDuck(false);
+      }
     }
     artBtns.forEach((btn, i) => {
+      const item = GALLERY_ITEMS[i];
       btn.classList.remove("playing");
-      if (GALLERY_ITEMS[i].type === "video") {
+      if (item.type === "video") {
         btn.setAttribute("role", "button");
         btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", `Video: ${item.name}`);
       }
     });
   }
@@ -407,14 +413,29 @@
     if (artToastTitle) artToastTitle.textContent = item.name;
     if (artToastDesc) artToastDesc.textContent = item.description;
     if (artToastHint) {
+      artToastHint.textContent = "";
       if (item.type === "video") {
+        const link = document.createElement("a");
+        link.href = `https://youtu.be/${encodeURIComponent(item.videoId)}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.style.color = "#e4d6bf";
+        link.style.textDecoration = "underline";
         if (window.location.protocol === "file:") {
-          artToastHint.innerHTML = `⚠️ YouTube embeds require a web server (run <code style="color:#f2e8c9">npm start</code>) and block file:// with Error 153 • <a href="https://youtu.be/${item.videoId}" target="_blank" rel="noopener noreferrer" style="color:#e4d6bf;text-decoration:underline;">Watch on YouTube ↗</a>`;
+          artToastHint.append("YouTube embeds require a web server (run ");
+          const code = document.createElement("code");
+          code.style.color = "#f2e8c9";
+          code.textContent = "npm start";
+          artToastHint.append(code, ") and block file:// with Error 153 • ");
+          link.textContent = "Watch on YouTube ↗";
+          artToastHint.append(link);
         } else {
-          artToastHint.innerHTML = `playable video • click outside, press Esc or ↓ to return • <a href="https://youtu.be/${item.videoId}" target="_blank" rel="noopener noreferrer" style="color:#e4d6bf;text-decoration:underline;">open in YouTube ↗</a>`;
+          artToastHint.append("playable video • click outside, press Esc or ↓ to return • ");
+          link.textContent = "open in YouTube ↗";
+          artToastHint.append(link);
         }
       } else {
-        artToastHint.textContent = "click again, press Esc or ↓ to return";
+        artToastHint.textContent = "click outside, press Esc or ↓ to return";
       }
     }
     artToast.classList.add("show");
@@ -433,6 +454,7 @@
     scene.style.removeProperty("--zoom-scale");
     doorToastEl.classList.remove("play");
     hideTag();
+    render();
     notify();
   }
 
@@ -462,16 +484,19 @@
   // Door art is anchored by its horizontal centre to the wall's light pools
   function doorCentroid(i) {
     const cs = getComputedStyle(view);
-    const num = (name) => parseFloat(cs.getPropertyValue(name));
+    const num = (name, fb = 0) => {
+      const v = parseFloat(cs.getPropertyValue(name));
+      return Number.isFinite(v) ? v : fb;
+    };
     const W = scene.clientWidth;
     const H = scene.clientHeight;
-    const boxH = (num("--door-h") / 100) * H;
+    const boxH = (num("--door-h", 50) / 100) * H;
     const lefts = [
-      (num("--door-yt") / 100) * W,
-      (num("--door-in") / 100) * W,
-      (num("--door-gh") / 100) * W,
+      (num("--door-yt", 25) / 100) * W,
+      (num("--door-in", 50) / 100) * W,
+      (num("--door-gh", 75) / 100) * W,
     ];
-    const top = H - ((num("--door-base") / 100) * H + num("--door-lift")) - boxH;
+    const top = H - ((num("--door-base", 10) / 100) * H + num("--door-lift", 0)) - boxH;
     return [lefts[i], top + boxH / 2];
   }
 
@@ -530,11 +555,11 @@
         // Avoid nesting an interactive iframe inside role="button".
         frameEl.removeAttribute("role");
         frameEl.removeAttribute("tabindex");
+        frameEl.removeAttribute("aria-label");
         const mat = frameEl.querySelector(".frame-mat");
         if (mat) {
           const iframe = document.createElement("iframe");
-          iframe.title = "YouTube video player";
-          iframe.setAttribute("frameborder", "0");
+          iframe.title = `YouTube video player: ${item.name}`;
           iframe.setAttribute(
             "allow",
             "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
@@ -544,14 +569,17 @@
           iframe.setAttribute("allowfullscreen", "");
           iframe.allowFullscreen = true;
 
-          let url = item.embedUrl;
+          const url = new URL(item.embedUrl);
           if (window.location.protocol.startsWith("http")) {
-            url += `&origin=${encodeURIComponent(window.location.origin)}`;
+            url.searchParams.set("origin", window.location.origin);
           }
-          iframe.src = url;
+          iframe.src = url.toString();
 
           mat.appendChild(iframe);
           activeVideoIframe = iframe;
+          if (window.CubeAudio && window.CubeAudio.setVideoDuck) {
+            window.CubeAudio.setVideoDuck(true);
+          }
         }
       }
     }
@@ -560,7 +588,7 @@
   }
 
   function onDoor(i) {
-    if (!started) return;
+    if (!started || isBlocked() || isFadingOut) return;
     if (focused && focused.kind === "door" && focused.i === i) {
       window.open(DOORS[i].url, "_blank", "noopener,noreferrer");
       return;
@@ -569,14 +597,13 @@
   }
 
   function onArt(i) {
-    if (!started || !scene.clientWidth) return;
+    if (!started || isBlocked() || isFadingOut || !scene.clientWidth) return;
     if (focused && focused.kind === "art" && focused.i === i) {
       const item = GALLERY_ITEMS[i];
       // For images, clicking the frame again steps back.
       // For videos, stay focused so user can interact with the video player.
       if (item.type !== "video") {
         clearZoom();
-        render();
       }
       return;
     }
@@ -610,13 +637,34 @@
     btn.addEventListener("blur", unpreviewTag);
   });
 
+  // Click-outside dismissal for zoomed gallery art/videos and doors.
+  view.addEventListener("click", (ev) => {
+    if (!started || isBlocked() || isFadingOut || focused === null) return;
+    const t = ev.target;
+    if (
+      t &&
+      t.closest &&
+      t.closest(".frame, .door, .art-toast, .arrow, #fs-toggle, .modal-root, .hint-toast, .hud")
+    ) {
+      return;
+    }
+    clearZoom();
+  });
+
+  // Pause/unmount any playing video iframe on tab hide or portrait lock.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && activeVideoIframe) clearActiveVideo();
+  });
+  window.addEventListener("rotate:change", (ev) => {
+    if (ev.detail && ev.detail.blocked && activeVideoIframe) clearActiveVideo();
+  });
+
   function go(dir) {
-    if (!started) return;
+    if (!started || isBlocked()) return;
     if (focused !== null) {
       // Zoomed in: down backs out
       if (dir === "down") {
         clearZoom();
-        render();
         return;
       }
       // When zoomed into art, left / right step to the adjacent artwork or video
@@ -710,12 +758,10 @@
   }
 
   window.addEventListener("keydown", (ev) => {
-    if (!started || document.body.classList.contains("needs-rotate")) return;
-    // The mystery layer owns the keyboard while a modal is open.
-    if (document.body.classList.contains("ui-modal")) return;
+    if (!started || isBlocked()) return;
     if (ev.key === "Escape" && focused !== null) {
+      ev.preventDefault();
       clearZoom();
-      render();
       return;
     }
     if (
@@ -728,7 +774,9 @@
       // Own the key: block any browser default (find bars, quick-find)
       // and leave modified combos like Ctrl+F to the browser.
       ev.preventDefault();
-      if (isFullscreen()) {
+      if (window.Mobile && typeof window.Mobile.toggleFullscreen === "function") {
+        window.Mobile.toggleFullscreen();
+      } else if (isFullscreen()) {
         exitFullscreen().catch(() => {});
       } else {
         requestFullscreen(document.documentElement).catch(() => {});
@@ -770,13 +818,18 @@
     isStarted() {
       return started;
     },
+    stopVideo: clearActiveVideo,
     goToWall(i) {
-      if (!started || i < 0 || i > 3) return;
+      if (!started || isBlocked() || !Number.isInteger(i) || i < 0 || i > 3) return;
       if (focused !== null) clearZoom();
+      if (state.type === "wall" && state.i === i) return;
       switchRoom({ type: "wall", i });
     },
     getGalleryCount() {
       return GALLERY_ITEMS.length;
+    },
+    getGalleryIds() {
+      return GALLERY_ITEMS.map((item) => item.id);
     },
     refresh: notify,
   };

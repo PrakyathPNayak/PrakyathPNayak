@@ -13,7 +13,17 @@
   const SAVE_MUTE = "shiny-cube-muted-v1";
   const LEVEL = 0.9;
 
-  const S = { ctx: null, muted: false, started: false, buffers: {} };
+  const S = {
+    ctx: null,
+    muted: false,
+    started: false,
+    buffers: {},
+    sendGains: null,
+    conductTimer: 0,
+    videoCheckTimer: 0,
+    videoDucked: false,
+    fxDuckLevel: 1,
+  };
   const mood = { room: "0", tension: 0, dark: false, over: false };
 
   try {
@@ -93,7 +103,9 @@
 
   function ensure() {
     if (S.ctx) {
-      if (S.ctx.state === "suspended" && !document.hidden) S.ctx.resume().catch(() => {});
+      if (S.ctx.state !== "running" && S.ctx.state !== "closed" && !document.hidden && !S.muted) {
+        S.ctx.resume().catch(() => {});
+      }
       return S.ctx;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -119,6 +131,7 @@
     verb.buffer = hall();
     verb.connect(gain(0.9, S.master));
     S.hall = gain(1, verb);
+    S.sendGains = new Map();
 
     S.fx = gain(1, S.master);
     S.air = gain(0.0001, S.master);
@@ -136,7 +149,7 @@
       lfo.connect(gain(depth, wow.delayTime));
       lfo.start();
     });
-    S.duck = gain(1, S.master, gain(0.5, S.hall));
+    S.duck = gain(1, S.master, getSend(0.5));
     S.score.connect(wow);
     wow.connect(filter("lowpass", 3400, 0.4, S.duck));
     return ctx;
@@ -144,21 +157,55 @@
 
   /* --------------------------------------------------------------- materials */
 
-  function out(node, send = 0.25, bus = S.fx, pan = 0) {
+  // Reuse shared send gain nodes into S.hall so individual sounds never leak nodes.
+  function getSend(amount) {
+    const key = Math.round(amount * 20) / 20;
+    if (!S.sendGains) S.sendGains = new Map();
+    if (!S.sendGains.has(key)) {
+      S.sendGains.set(key, gain(key, S.hall));
+    }
+    return S.sendGains.get(key);
+  }
+
+  function disconnectAll(nodes) {
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (!n) continue;
+      try {
+        n.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+    }
+  }
+
+  function cleanupOnEnd(src, nodes) {
+    let cleaned = false;
+    src.onended = () => {
+      if (cleaned) return;
+      cleaned = true;
+      src.onended = null;
+      disconnectAll(nodes);
+    };
+  }
+
+  function out(node, send = 0.25, bus = S.fx, pan = 0, cleanup = null) {
     let end = node;
     if (pan && S.ctx.createStereoPanner) {
       end = S.ctx.createStereoPanner();
       end.pan.value = pan;
       node.connect(end);
+      if (cleanup) cleanup.push(end);
     }
     end.connect(bus);
-    if (send) end.connect(gain(send, S.hall));
+    if (send) end.connect(getSend(send));
   }
 
   function env(t, attack, peak, length) {
     const g = S.ctx.createGain();
+    const safePeak = Math.max(0.0001, peak);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(safePeak, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(attack + 0.01, length));
     return g;
   }
@@ -187,14 +234,17 @@
     const t = S.ctx.currentTime + when;
     const osc = S.ctx.createOscillator();
     osc.type = type;
-    osc.frequency.setValueAtTime(f, t);
-    if (to) osc.frequency.exponentialRampToValueAtTime(to, t + len);
+    osc.frequency.setValueAtTime(Math.max(1, f), t);
+    if (to) osc.frequency.exponentialRampToValueAtTime(Math.max(1, to), t + len);
     const e = env(t, attack, g * lift, len);
+    const nodes = [osc, e];
     if (o.cut) {
       const lp = filter("lowpass", o.cut, 0.7, e);
       osc.connect(lp);
+      nodes.push(lp);
     } else osc.connect(e);
-    out(e, o.send ?? 0.25, o.bus || S.fx, o.pan || 0);
+    out(e, o.send ?? 0.25, o.bus || S.fx, o.pan || 0, nodes);
+    cleanupOnEnd(osc, nodes);
     osc.start(t);
     osc.stop(t + len + 0.05);
   }
@@ -208,9 +258,11 @@
     src.loop = true;
     const e = env(t, attack, g * lift, len);
     const band = filter(o.type || "bandpass", f, q, e);
-    if (to) band.frequency.exponentialRampToValueAtTime(to, t + len);
+    if (to) band.frequency.exponentialRampToValueAtTime(Math.max(1, to), t + len);
     src.connect(band);
-    out(e, o.send ?? 0.2, o.bus || S.fx, o.pan || 0);
+    const nodes = [src, band, e];
+    out(e, o.send ?? 0.2, o.bus || S.fx, o.pan || 0, nodes);
+    cleanupOnEnd(src, nodes);
     src.start(t, Math.random() * 3);
     src.stop(t + len + 0.05);
   }
@@ -310,7 +362,9 @@
     const g = gain(o.g || 0.16);
     const lp = filter("lowpass", o.cut || 1800, 0.5, g);
     src.connect(lp);
-    out(g, o.send ?? 0.4, o.bus || S.fx, o.pan || 0);
+    const nodes = [src, lp, g];
+    out(g, o.send ?? 0.4, o.bus || S.fx, o.pan || 0, nodes);
+    cleanupOnEnd(src, nodes);
     src.start(t);
   }
 
@@ -330,13 +384,16 @@
       src.frequency.setValueAtTime(pitch, t);
     }
     const mouth = gain(0.0001);
+    const nodes = [src, mouth];
     const formants = [
       [480, 7, 1],
       [1150, 9, 0.6],
       [2350, 10, 0.3],
     ].map(([f, q, level]) => {
-      const b = filter("bandpass", f, q, gain(level, mouth));
+      const fg = gain(level, mouth);
+      const b = filter("bandpass", f, q, fg);
       src.connect(b);
+      nodes.push(fg, b);
       return b;
     });
     const vowels = [
@@ -358,7 +415,8 @@
       at += beat;
     }
     mouth.gain.setTargetAtTime(0.0001, t + len - 0.12, 0.05);
-    out(mouth, o.send ?? 0.5, o.bus || S.fx, o.pan || 0);
+    out(mouth, o.send ?? 0.5, o.bus || S.fx, o.pan || 0, nodes);
+    cleanupOnEnd(src, nodes);
     src.start(t);
     src.stop(t + len + 0.4);
   }
@@ -416,7 +474,7 @@
     lp.frequency.linearRampToValueAtTime(rnd(0.8, 1.2) * open, t + len * 0.5);
     lp.frequency.linearRampToValueAtTime(140, t + len);
     const spread = 5 + mood.tension * 9;
-    for (const cents of [-spread, spread * 0.8]) {
+    const oscs = [-spread, spread * 0.8].map((cents) => {
       const o = S.ctx.createOscillator();
       o.type = "sawtooth";
       o.frequency.value = hz(midi);
@@ -424,8 +482,10 @@
       o.connect(lp);
       o.start(t);
       o.stop(t + len + 0.1);
-    }
+      return o;
+    });
     e.connect(S.score);
+    cleanupOnEnd(oscs[1], [oscs[0], oscs[1], lp, e]);
   }
 
   // A single bowed line, low, arriving late and leaving by a half-step.
@@ -444,8 +504,10 @@
     const e = env(t, len * 0.4, g, len);
     const body = filter("peaking", 260, 1.2, e);
     body.gain.value = 7;
-    o.connect(filter("lowpass", 1100, 0.8, body));
+    const lp = filter("lowpass", 1100, 0.8, body);
+    o.connect(lp);
     e.connect(S.score);
+    cleanupOnEnd(o, [o, vib, depth, lp, body, e]);
     [o, vib].forEach((n) => {
       n.start(t);
       n.stop(t + len + 0.1);
@@ -546,7 +608,7 @@
 
   // Written ahead of time, so a busy page never makes it stumble.
   function conduct() {
-    if (!S.ctx || S.ctx.state === "suspended") return;
+    if (!S.ctx || S.ctx.state !== "running" || document.hidden || S.muted) return;
     const now = S.ctx.currentTime;
     if (nextBar < now) nextBar = now + 0.15;
     while (nextBar < now + 2.5) {
@@ -581,7 +643,7 @@
         }
       }
     });
-    loop(drops, gain(0.05, level.rain, gain(0.5, S.hall)));
+    loop(drops, gain(0.05, level.rain, getSend(0.5)));
 
     // wind finding the gaps in the shutters
     const gap = filter("bandpass", 320, 1.8, gain(0.26, level.wind));
@@ -611,20 +673,41 @@
   }
 
   function setRoom() {
-    if (!S.level) return;
+    if (!S.level || !S.ctx) return;
     const r = room();
+    const now = S.ctx.currentTime;
     for (const k of Object.keys(S.level)) {
-      S.level[k].gain.setTargetAtTime(r[k], S.ctx.currentTime, 0.7);
+      const p = S.level[k].gain;
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(p.value, now);
+      p.setTargetAtTime(r[k], now, 0.7);
     }
   }
 
-  // Step the score back while something in the room is playing.
+  function applyDuck() {
+    if (!S.duck || !S.ctx) return;
+    const target = S.videoDucked ? 0.0001 : S.fxDuckLevel;
+    const now = S.ctx.currentTime;
+    S.duck.gain.cancelScheduledValues(now);
+    S.duck.gain.setValueAtTime(S.duck.gain.value, now);
+    S.duck.gain.setTargetAtTime(target, now, 0.4);
+  }
+
+  // Step the score back while something in the room is playing (separate from video duck).
   let duckTimer = 0;
   function duck(level, seconds) {
     if (!S.duck) return;
     window.clearTimeout(duckTimer);
-    S.duck.gain.setTargetAtTime(level, S.ctx.currentTime, 0.5);
-    if (seconds) duckTimer = window.setTimeout(() => duck(1), seconds * 1000);
+    duckTimer = 0;
+    S.fxDuckLevel = level;
+    applyDuck();
+    if (seconds) {
+      duckTimer = window.setTimeout(() => {
+        duckTimer = 0;
+        S.fxDuckLevel = 1;
+        applyDuck();
+      }, seconds * 1000);
+    }
   }
 
   /* ----------------------------------------------------------------- objects */
@@ -675,6 +758,13 @@
     },
     tick() {
       strike("brass", rnd(620, 680), 0.022, { ring: 0.12, tap: 1.2, send: 0.18 });
+    },
+    // crisp CW tones for the radio telegraph (1:3 dot/dash ratio)
+    morseDot() {
+      tone(700, { type: "sine", len: 0.15, g: 0.08, attack: 0.008, send: 0.16 });
+    },
+    morseDash() {
+      tone(700, { type: "sine", len: 0.45, g: 0.08, attack: 0.008, send: 0.16 });
     },
     // typebar, then the platen behind it
     type() {
@@ -829,7 +919,8 @@
           attack: 0.001,
         });
       // A horn passes only the middle of things.
-      const horn = filter("bandpass", 720, 0.8, gain(1.5, S.fx, gain(0.35, S.hall)));
+      const hornGain = gain(1.5, S.fx, getSend(0.35));
+      const horn = filter("bandpass", 720, 0.8, hornGain);
       const beat = 0.62;
       TUNE.forEach(([at, n, len]) => {
         for (const [midi, g] of [
@@ -848,6 +939,7 @@
           });
         }
       });
+      window.setTimeout(() => disconnectAll([horn, hornGain]), 17500);
       creak({ when: 13, g: 0.26, rate: 0.55, send: 0.7 });
     },
     // the last bars, let go of
@@ -887,10 +979,13 @@
         airStart();
         nextBar = S.ctx.currentTime + 0.8;
         conduct();
-        window.setInterval(conduct, 600);
+        if (!S.conductTimer) S.conductTimer = window.setInterval(conduct, 600);
       }
       if (S.master && S.ctx) {
-        S.master.gain.setTargetAtTime(S.muted ? 0 : LEVEL, S.ctx.currentTime, 0.05);
+        const now = S.ctx.currentTime;
+        S.master.gain.cancelScheduledValues(now);
+        S.master.gain.setValueAtTime(S.master.gain.value, now);
+        S.master.gain.setTargetAtTime(S.muted ? 0 : LEVEL, now, 0.05);
       }
       return S.ctx.state === "running";
     },
@@ -904,10 +999,23 @@
       } catch {
         /* storage may be unavailable */
       }
-      if (!S.muted && !S.started) {
-        this.init();
+      if (!S.muted) {
+        if (!S.started) {
+          this.init();
+        } else {
+          ensure();
+          if (S.master && S.ctx) {
+            const now = S.ctx.currentTime;
+            S.master.gain.cancelScheduledValues(now);
+            S.master.gain.setValueAtTime(S.master.gain.value, now);
+            S.master.gain.setTargetAtTime(LEVEL, now, 0.12);
+          }
+        }
       } else if (S.master && S.ctx) {
-        S.master.gain.setTargetAtTime(S.muted ? 0 : LEVEL, S.ctx.currentTime, 0.12);
+        const now = S.ctx.currentTime;
+        S.master.gain.cancelScheduledValues(now);
+        S.master.gain.setValueAtTime(S.master.gain.value, now);
+        S.master.gain.setTargetAtTime(0, now, 0.08);
       }
       return S.muted;
     },
@@ -920,14 +1028,29 @@
     /* { tension: 0..1, dark: lamp is out, over: the tape has been played } */
     setMood(next) {
       Object.assign(mood, next);
+      if (next && "room" in next) setRoom();
+    },
+    setVideoDuck(on) {
+      const flag = !!on;
+      if (S.videoDucked === flag) return;
+      S.videoDucked = flag;
+      if (!S.ctx) return;
+      applyDuck();
+      const now = S.ctx.currentTime;
+      S.air.gain.cancelScheduledValues(now);
+      S.air.gain.setValueAtTime(S.air.gain.value, now);
+      S.air.gain.setTargetAtTime(flag ? 0.15 : 1, now, 0.5);
     },
     play(name) {
-      if (S.muted || !fx[name]) return;
+      if (S.muted || document.hidden || !fx[name]) return;
       if (!S.started) this.init();
-      if (!ensure()) return;
+      if (!ensure() || S.ctx.state !== "running") return;
       lift = LIFT[name] || 1;
-      fx[name]();
-      lift = 1;
+      try {
+        fx[name]();
+      } finally {
+        lift = 1;
+      }
     },
     sounds: Object.keys(fx),
   };
@@ -939,19 +1062,19 @@
     if (!S.ctx) return;
     setRoom();
     // A video in the gallery brings its own sound. Step out of its way.
-    window.setTimeout(() => {
+    window.clearTimeout(S.videoCheckTimer);
+    S.videoCheckTimer = window.setTimeout(() => {
+      S.videoCheckTimer = 0;
       const video = !!document.querySelector("#room-view iframe");
-      if (video !== !!S.video) duck(video ? 0.0001 : 1);
-      S.video = video;
-      S.air.gain.setTargetAtTime(video ? 0.15 : 1, S.ctx.currentTime, 0.5);
+      CubeAudio.setVideoDuck(video);
     }, 120);
   });
 
   // Nothing plays to an empty chair.
   document.addEventListener("visibilitychange", () => {
-    if (!S.ctx) return;
+    if (!S.ctx || S.ctx.state === "closed") return;
     if (document.hidden) S.ctx.suspend().catch(() => {});
-    else S.ctx.resume().catch(() => {});
+    else if (!S.muted && S.ctx.state !== "running") S.ctx.resume().catch(() => {});
   });
 
   window.CubeAudio = CubeAudio;

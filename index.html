@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <!-- Best-effort orientation hint for browsers that honour it (UC/QQ/KaiOS).
-         Real enforcement is done at runtime in js/mobile.js via the
-         Screen Orientation API + a rotate overlay. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <title>The Four Walls · Prakyath P Nayak</title>
     <meta
       name="description"
@@ -54,12 +54,13 @@
       href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica:ital@0;1&family=Special+Elite&family=VT323&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/intro.css?v=20261226-1" />
-    <link rel="stylesheet" href="css/room.css?v=20261226-1" />
-    <link rel="stylesheet" href="css/mystery.css?v=20261226-1" />
-    <link rel="stylesheet" href="css/ink.css?v=20261226-1" />
-    <link rel="stylesheet" href="css/mobile.css?v=20261226-1" />
-    <link rel="stylesheet" href="css/puzzles.css?v=20261226-1" />
+    <link rel="preload" as="image" href="images/wall-doors.webp?v=20261227-1" />
+    <link rel="stylesheet" href="css/intro.css?v=20261227-1" />
+    <link rel="stylesheet" href="css/room.css?v=20261227-1" />
+    <link rel="stylesheet" href="css/mystery.css?v=20261227-1" />
+    <link rel="stylesheet" href="css/ink.css?v=20261227-1" />
+    <link rel="stylesheet" href="css/mobile.css?v=20261227-1" />
+    <link rel="stylesheet" href="css/puzzles.css?v=20261227-1" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -70,7 +71,7 @@
         "jobTitle": "Computer Science Student & Systems Engineer",
         "email": "mailto:prakyathnayakp@gmail.com",
         "description": "Systems, robotics, graphics and distributed computing. B.Tech Computer Science at PES University.",
-        "alumniOf": {
+        "affiliation": {
           "@type": "CollegeOrUniversity",
           "name": "PES University"
         },
@@ -106,39 +107,91 @@
           <h2 id="noscript-projects">Selected Projects</h2>
           <ul>
             <li>
-              <a href="https://github.com/PrakyathPNayak/ambara">Ambara</a> — Node-based
+              <a href="https://github.com/PrakyathPNayak/ambara">Ambara</a>: Node-based
               non-destructive image processing engine (Rust, Tauri).
             </li>
             <li>
-              <a href="https://github.com/nikhilr612/xpbdrs">xpbdrs</a> — Extended Position Based
+              <a href="https://github.com/nikhilr612/xpbdrs">xpbdrs</a>: Extended Position Based
               Dynamics soft-body simulation engine (Rust, XPBD, Rayon).
             </li>
             <li>
-              <strong>Cassie</strong> — Physics-based PPO reinforcement learning locomotion for the
-              Cassie bipedal robot (Python, MuJoCo, ROS2). Paper pending.
+              <strong>Cassie</strong>: Physics-based PPO reinforcement learning locomotion for the
+              Cassie bipedal robot (Python, MuJoCo, ROS2).
             </li>
             <li>
-              <a href="https://github.com/PrakyathPNayak/VR_WebApp">VRDistributed</a> — Low-latency
+              <a href="https://github.com/PrakyathPNayak/VR_WebApp">VRDistributed</a>: Low-latency
               encrypted remote desktop for VR with hand tracking (C++, Go, WebRTC, Raylib, RSA-AES).
             </li>
             <li>
-              <a href="https://github.com/nikhilr612/aiyou">AiYou</a> — Open-source
+              <a href="https://github.com/nikhilr612/aiyou">AiYou</a>: Open-source
               retrieval-augmented generation platform (Next.js, TypeScript, LanceDB, RAG).
             </li>
             <li>
-              <a href="https://github.com/ProjectMalibulul/joduga">Joduga</a> — Work in progress.
+              <a href="https://github.com/ProjectMalibulul/joduga">Joduga</a>: Work in progress.
             </li>
+          </ul>
+        </section>
+        <section aria-labelledby="noscript-experience">
+          <h2 id="noscript-experience">Work Experience</h2>
+          <ul>
+            <li>
+              <strong>Software Engineering Intern</strong>, SKaaS (Skill as a Service), Bengaluru
+              (June 2026 to July 2026): High-throughput data pipeline and HNSW vector indexing with
+              multi-stage re-ranking via REST microservices.
+            </li>
+            <li>
+              <strong>Teaching Assistant, Python and Systems Programming</strong>, PES University,
+              Bengaluru (Sept 2025 to Dec 2025): Undergraduate lab sessions, debugging guidance, and
+              curriculum revisions.
+            </li>
+            <li>
+              <strong>Software Engineering Intern</strong>, Center for Innovation and
+              Entrepreneurship (CIE), Bengaluru (June 2025 to July 2025): Low-latency C++ and Go
+              remote rendering over WebRTC with hand tracking and RSA-AES encryption.
+            </li>
+          </ul>
+        </section>
+        <section aria-labelledby="noscript-skills">
+          <h2 id="noscript-skills">Skills</h2>
+          <ul>
+            <li>
+              <strong>Languages:</strong> Go, Rust, C++, C, Python, Java, C#, TypeScript, Bash
+            </li>
+            <li>
+              <strong>Systems &amp; Web:</strong> WebRTC, WebSockets, React, Next.js, Tauri, REST,
+              Docker, Linux
+            </li>
+            <li>
+              <strong>Graphics &amp; Simulation:</strong> Raylib, OpenGL, Godot, Unity, Unreal,
+              Blender, MuJoCo
+            </li>
+            <li>
+              <strong>AI / NLP:</strong> PyTorch, Transformers, LangChain, LlamaIndex, LanceDB,
+              FAISS, RAG, OCR
+            </li>
+            <li>
+              <strong>Research &amp; Robotics:</strong> Reinforcement Learning, Imitation Learning,
+              ROS2, Isaac Sim, MediaPipe, Bayesian Statistics
+            </li>
+          </ul>
+        </section>
+        <section aria-labelledby="noscript-clubs">
+          <h2 id="noscript-clubs">Clubs</h2>
+          <ul>
+            <li>Change Makers' Society: Head of Operations; organised green hackathons.</li>
+            <li>Linguista: Kannada mentor for non-native speakers.</li>
+            <li>Embrione / Kannada Koota: design club, IT domain.</li>
           </ul>
         </section>
         <section aria-labelledby="noscript-education">
           <h2 id="noscript-education">Education</h2>
           <ul>
             <li>
-              <strong>B.Tech in Computer Science</strong>, PES University, Bengaluru (Aug 2023 –
+              <strong>B.Tech in Computer Science</strong>, PES University, Bengaluru (Aug 2023 to
               June 2027) · CGPA 9.04 / 10.00
             </li>
             <li>
-              <strong>Higher Secondary (PU) in Science</strong>, KPS Hiriadka, Udupi (June 2021 –
+              <strong>Higher Secondary (PU) in Science</strong>, KPS Hiriadka, Udupi (June 2021 to
               June 2023) · 96.67%
             </li>
           </ul>
@@ -153,7 +206,7 @@
     </noscript>
     <!-- LANDSCAPE GATE: shown on mobile portrait viewports (see js/mobile.js).
          Covers intro + room so the viewer only ever sees the site in landscape. -->
-    <div id="rotate-overlay" hidden>
+    <div id="rotate-overlay" hidden aria-hidden="true" tabindex="-1">
       <div class="rotate-card" role="dialog" aria-modal="true" aria-label="Rotate your device">
         <svg class="rotate-phone" viewBox="0 0 64 64" aria-hidden="true">
           <g class="rotate-phone-body">
@@ -182,28 +235,69 @@
        When dismissed it fires `intro:complete` on window and calls
        queued `Intro.onComplete` callbacks. Build the next scene behind
        #app or listen for that event (see intro.js). -->
-    <div
-      id="intro"
-      role="button"
-      tabindex="0"
-      aria-label="Intro animation. Press any key or click anywhere to begin."
-    >
-      <canvas id="film"></canvas>
+    <div id="intro" role="region" aria-label="Intro animation">
+      <canvas id="film" aria-hidden="true"></canvas>
       <div class="vignette" aria-hidden="true"></div>
-      <header class="titles" aria-hidden="true">
+      <header class="titles">
         <p id="line1" class="title-line">A Shiny Cube presents:</p>
         <h1 id="line2" class="title-line">Portfolio: <span class="name">Prakyath P Nayak</span></h1>
       </header>
       <p id="hint" class="hint" aria-hidden="true">click anywhere to begin</p>
+      <button
+        id="intro-start"
+        type="button"
+        aria-label="Enter The Four Walls"
+        style="
+          position: fixed;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          opacity: 0;
+          border: 0;
+          padding: 0;
+          background: transparent;
+          cursor: pointer;
+          z-index: 1;
+        "
+      ></button>
     </div>
 
     <!-- ROOM: 4 walls + ceiling, navigated with on-screen or keyboard
        arrows. Started by room.js on `intro:complete`. -->
     <main id="app" hidden>
+      <h1
+        style="
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+          border: 0;
+        "
+      >
+        The Four Walls: Prakyath P Nayak
+      </h1>
       <section class="room-stage">
-        <div id="room-view" class="room-view" role="region" aria-label="Room view: wall 1">
+        <div
+          id="room-view"
+          class="room-view"
+          role="region"
+          tabindex="-1"
+          aria-label="Room view: wall 1"
+        >
           <div id="room-scene" class="room-scene">
-            <img id="room-img" src="images/wall-doors.webp?v=20261226-1" alt="" draggable="false" />
+            <img
+              id="room-img"
+              src="images/wall-doors.webp?v=20261227-1"
+              alt=""
+              width="1920"
+              height="1080"
+              decoding="async"
+              draggable="false"
+            />
             <canvas
               id="atmosphere"
               class="atmosphere"
@@ -218,7 +312,12 @@
                 data-door="0"
                 aria-label="YouTube: A Shiny Cube"
               >
-                <img src="images/door-yt.webp?v=20261226-1" alt="" draggable="false" />
+                <img
+                  src="images/door-yt.webp?v=20261227-1"
+                  alt=""
+                  decoding="async"
+                  draggable="false"
+                />
               </button>
               <button
                 class="door door-in"
@@ -226,7 +325,12 @@
                 data-door="1"
                 aria-label="LinkedIn: Prakyath P Nayak"
               >
-                <img src="images/door-linkedin.webp?v=20261226-1" alt="" draggable="false" />
+                <img
+                  src="images/door-linkedin.webp?v=20261227-1"
+                  alt=""
+                  decoding="async"
+                  draggable="false"
+                />
               </button>
               <button
                 class="door door-gh"
@@ -234,7 +338,12 @@
                 data-door="2"
                 aria-label="GitHub: PrakyathPNayak"
               >
-                <img src="images/door-github.webp?v=20261226-1" alt="" draggable="false" />
+                <img
+                  src="images/door-github.webp?v=20261227-1"
+                  alt=""
+                  decoding="async"
+                  draggable="false"
+                />
               </button>
             </div>
             <div id="art" class="art"></div>
@@ -267,8 +376,8 @@
           </p>
           <p id="door-toast" class="room-toast" aria-hidden="true"></p>
           <p id="door-tag" class="door-tag" aria-hidden="true"></p>
-          <div id="art-toast" class="art-toast" aria-live="polite">
-            <h3 class="art-toast-title"></h3>
+          <div id="art-toast" class="art-toast" aria-live="polite" aria-atomic="true">
+            <h2 class="art-toast-title"></h2>
             <p class="art-toast-desc"></p>
             <p class="art-toast-hint"></p>
           </div>
@@ -360,7 +469,7 @@
             id="sound-btn"
             class="hud-btn"
             type="button"
-            aria-label="Mute sound (M)"
+            aria-label="Sound (M)"
             aria-pressed="true"
           >
             <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
@@ -419,7 +528,7 @@
         <div id="inventory" class="inventory" role="list" aria-label="Collected objects"></div>
       </div>
 
-      <div id="memory-toast" class="memory-toast" aria-live="assertive" hidden>
+      <div id="memory-toast" class="memory-toast" aria-live="polite" hidden>
         <span class="memory-toast-kicker">Memory found</span>
         <span id="memory-toast-title" class="memory-toast-title"></span>
       </div>
@@ -429,19 +538,27 @@
     <div id="modal-root" class="modal-root" hidden></div>
 
     <!-- The ending: assembling the cube. -->
-    <div id="ending" class="ending" hidden aria-label="The Memory"></div>
+    <div
+      id="ending"
+      class="ending"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      hidden
+      aria-label="The Memory"
+    ></div>
 
     <!-- film grain / flicker / vignette over everything -->
     <div class="film-grain" aria-hidden="true"></div>
     <div class="film-flicker" aria-hidden="true"></div>
 
-    <script src="js/codes.js?v=20261226-1"></script>
-    <script src="js/content.js?v=20261226-1"></script>
-    <script src="js/audio.js?v=20261226-1"></script>
-    <script src="js/mobile.js?v=20261226-1"></script>
-    <script src="js/intro.js?v=20261226-1"></script>
-    <script src="js/room.js?v=20261226-1"></script>
-    <script src="js/atmosphere.js?v=20261226-1"></script>
-    <script src="js/mystery.js?v=20261226-1"></script>
+    <script defer src="js/codes.js?v=20261227-1"></script>
+    <script defer src="js/content.js?v=20261227-1"></script>
+    <script defer src="js/audio.js?v=20261227-1"></script>
+    <script defer src="js/mobile.js?v=20261227-1"></script>
+    <script defer src="js/intro.js?v=20261227-1"></script>
+    <script defer src="js/room.js?v=20261227-1"></script>
+    <script defer src="js/atmosphere.js?v=20261227-1"></script>
+    <script defer src="js/mystery.js?v=20261227-1"></script>
   </body>
 </html>

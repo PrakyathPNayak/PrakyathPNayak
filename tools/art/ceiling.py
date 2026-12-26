@@ -1,10 +1,14 @@
-from ink import *
+import math
+try:
+    from .ink import Scene, moth, rosette, screw, vine
+except ImportError:
+    from ink import Scene, moth, rosette, screw, vine
 
 
 def build():
     s = Scene(seed=58)
     rr = s.r
-    s.raw('<rect width="1920" height="1080" fill="#2a1a16"/>')
+    s.raw('<rect x="-24" y="-24" width="1968" height="1128" fill="#2a1a16"/>')
     # tops of the four walls, seen from below
     A = (250, 150, 1670, 930)
     for pts, col in ((((0, 0), (1920, 0), (A[2], A[1]), (A[0], A[1])), "#34594f"), (((0, 1080), (1920, 1080), (A[2], A[3]), (A[0], A[3])), "#284f61"),

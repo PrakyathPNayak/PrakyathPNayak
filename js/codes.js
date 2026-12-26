@@ -44,14 +44,14 @@
     const dots = [1, 2, 3, 4, 5, 6]
       .map((n) => {
         const [col, row] = DOT_AT[n];
-        const cx = 3.4 + col * 5.4;
-        const cy = 3.2 + row * 5.4;
+        const cx = Number((3.4 + col * 5.4).toFixed(1));
+        const cy = Number((3.2 + row * 5.4).toFixed(1));
         return raised.has(String(n))
           ? `<circle cx="${cx}" cy="${cy}" r="2.1" class="dot-up"/>`
           : `<circle cx="${cx}" cy="${cy}" r="1.5" class="dot-flat"/>`;
       })
       .join("");
-    return `<svg class="braille-cell ${cls}" viewBox="0 0 12 14" aria-hidden="true">${dots}</svg>`;
+    return `<svg class="braille-cell ${cls}" viewBox="0 0 12 17" aria-hidden="true">${dots}</svg>`;
   }
 
   function decodeBraille(cell) {
@@ -101,13 +101,15 @@
   function encodeMorse(text) {
     return text
       .toLowerCase()
-      .split(" ")
+      .split(/\s+/)
       .map((word) =>
         word
           .split("")
           .map((ch) => MORSE[ch])
+          .filter(Boolean)
           .join(" "),
       )
+      .filter(Boolean)
       .join(" / ");
   }
 

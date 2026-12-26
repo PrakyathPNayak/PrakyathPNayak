@@ -33,7 +33,7 @@ body {
 
 /* ---------- landscape phones: short viewport, keep chrome reachable ---------- */
 
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 520px) {
   .room-view {
     border-radius: 20px;
   }
@@ -45,11 +45,14 @@ body {
   }
 
   .art-toast {
-    bottom: 12px;
+    bottom: 13%;
     padding: 0.6rem 1rem;
-    max-height: 42vh;
-    max-height: 42dvh;
+    max-height: 44vh;
+    max-height: 44dvh;
     overflow-y: auto;
+    clip-path: none;
+    border: 1px solid rgba(200, 169, 110, 0.35);
+    border-radius: 3px;
   }
 
   .art-toast-desc {
@@ -60,6 +63,16 @@ body {
     font-size: clamp(13px, 2.2vw, 17px);
     top: 58px;
     right: 12px;
+  }
+
+  body.observing .hint-toast {
+    bottom: 28%;
+  }
+
+  .room-view .observe-caption {
+    bottom: 3%;
+    font-size: max(12px, 1.6cqw);
+    padding: 0.45em 0.9em;
   }
 
   .titles {
@@ -78,11 +91,6 @@ body {
   .arrow svg {
     width: 30px;
     height: 30px;
-  }
-
-  .door,
-  .frame {
-    cursor: default;
   }
 }
 
@@ -103,7 +111,7 @@ body {
   color: #f2e8c9;
   cursor: pointer;
   opacity: 0.9;
-  z-index: 6;
+  z-index: 8;
 }
 
 .fs-toggle[hidden] {
@@ -129,7 +137,7 @@ body {
 #rotate-overlay {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 200;
   display: none;
   align-items: center;
   justify-content: center;
@@ -139,16 +147,9 @@ body {
   text-align: center;
 }
 
-/* Shown by js/mobile.js setting body.needs-rotate. The media query is a
- * no-JS fallback so portrait phones never see a broken layout. */
+/* Shown by js/mobile.js setting body.needs-rotate. */
 body.needs-rotate #rotate-overlay {
   display: flex;
-}
-
-@media (orientation: portrait) and (pointer: coarse) {
-  #rotate-overlay:not([hidden]) {
-    display: flex;
-  }
 }
 
 body.needs-rotate {

@@ -1,4 +1,7 @@
-from ink import *
+try:
+    from .ink import INK, Scene, room, rosette, screw, vine
+except ImportError:
+    from ink import INK, Scene, room, rosette, screw, vine
 
 
 def build():

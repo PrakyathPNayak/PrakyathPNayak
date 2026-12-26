@@ -1,4 +1,8 @@
-from ink import *
+import math
+try:
+    from .ink import INK, Scene, damask, moth, room, rosette, screw, vine
+except ImportError:
+    from ink import INK, Scene, damask, moth, room, rosette, screw, vine
 
 
 def lamp(s, x, y, k=1.0, lit=True):

@@ -6,10 +6,19 @@
   "use strict";
 
   const C = window.CONTENT;
-  const ICONS = window.CUBE_ICONS || {};
   const CODES = window.CODES;
   const SAVE_KEY = "four-walls-tape-v2";
+  const ART = "images/";
+  const VER = "?v=20261227-1";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -35,21 +44,25 @@
     ceiling: $("#ceiling-layer"),
   };
 
-  const defaultState = {
-    items: [],
-    solved: {},
-    memories: [],
-    clues: [],
-    moonLooks: 0,
-    switchClicks: 0,
-    fanClicks: 0,
-    endingSeen: false,
-    visitedWalls: [],
-    viewedArt: [],
-    viewedProjects: [],
-    viewedArchive: [],
-    easel: false,
-  };
+  function freshState() {
+    return {
+      items: [],
+      solved: {},
+      memories: [],
+      clues: [],
+      moonLooks: 0,
+      switchClicks: 0,
+      fanClicks: 0,
+      chairSeen: 0,
+      jarAt: [0, 1, 2, 3],
+      endingSeen: false,
+      visitedWalls: [],
+      viewedArt: [],
+      viewedProjects: [],
+      viewedArchive: [],
+      easel: false,
+    };
+  }
 
   let state = loadState();
   let started = false;
@@ -58,13 +71,20 @@
   let hintTimer = 0;
   let modalTimer = 0;
   let memoryTimer = 0;
+  let memoryFadeTimer = 0;
+  let memoryFadingOut = false;
   let memoryQueue = [];
   let memoryShowing = false;
   let memoryPaused = false;
   let ambientTimer = 0;
   let endingTimers = [];
+  let endingHideTimer = 0;
+  let pendingProjectTimer = 0;
+  let helpHintTimer = 0;
+  let chairTimer = 0;
+  let gramophoneTimer = 0;
+  let roomHintTimers = [];
   let clockTime = { h: 10, m: 10 };
-  let keypadCode = "";
   let keypadFails = 0;
   let typed = "";
   let konami = [];
@@ -95,6 +115,10 @@
     "arrow-left",
     "arrow-right",
     "fs-toggle",
+    "art-toast",
+    "room-toast",
+    "door-toast",
+    "door-tag",
   ];
 
   function trackModalTimer(id) {
@@ -113,6 +137,8 @@
     chestPlayTimer = 0;
     window.clearTimeout(safeDoorTimer);
     safeDoorTimer = 0;
+    window.clearTimeout(gramophoneTimer);
+    gramophoneTimer = 0;
     for (const id of mirrorMoveTimers.splice(0)) window.clearTimeout(id);
     for (const id of modalTimers.splice(0)) window.clearTimeout(id);
     for (const fn of modalCleanups.splice(0)) {
@@ -126,35 +152,127 @@
 
   function syncBackgroundInert() {
     const blocked = modalOpen || endingOpen;
-    for (const id of MODAL_BG_IDS) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      if ("inert" in el) el.inert = blocked;
-      if (blocked) el.setAttribute("aria-hidden", "true");
-      else if (!el.classList.contains("mystery-layer")) el.removeAttribute("aria-hidden");
+    if (window.OverlayLock) {
+      window.OverlayLock.set("modal", MODAL_BG_IDS, blocked);
+    } else {
+      for (const id of MODAL_BG_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if ("inert" in el) el.inert = blocked;
+        if (blocked) el.setAttribute("aria-hidden", "true");
+        else if (!el.classList.contains("mystery-layer")) el.removeAttribute("aria-hidden");
+      }
     }
-    if (!blocked) updateLayers();
+    if (!blocked && !document.body.classList.contains("needs-rotate")) updateLayers();
+  }
+
+  function dedupeValid(arr, validSet) {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const v of arr) {
+      if (typeof v === "string" && validSet.has(v) && !seen.has(v)) {
+        seen.add(v);
+        out.push(v);
+      }
+    }
+    return out;
+  }
+
+  function cleanInt(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  }
+
+  function getGalleryIds() {
+    if (window.Room && typeof window.Room.getGalleryIds === "function") {
+      return window.Room.getGalleryIds();
+    }
+    return [
+      "drawing-3",
+      "drawing-6",
+      "video-1",
+      "drawing-1",
+      "drawing-2",
+      "drawing-4",
+      "drawing-7",
+      "drawing-5",
+      "video-2",
+    ];
   }
 
   function loadState() {
+    const base = freshState();
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return { ...defaultState };
+      if (!raw) return base;
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return base;
+
+      const validItems = new Set(Object.keys(C.items));
+      const validMemories = new Set(C.memories.map((m) => m.id));
+      const validClues = new Set(Object.keys(C.clues));
+      const validProjects = new Set(C.projects.map((p) => p.id));
+      const validArchive = new Set(C.archive.map((a) => a.id));
+      const galleryIds = getGalleryIds();
+      const validArt = new Set(galleryIds);
+
+      const solved = {};
+      if (parsed.solved && typeof parsed.solved === "object" && !Array.isArray(parsed.solved)) {
+        for (const [k, v] of Object.entries(parsed.solved)) {
+          if (v === true) solved[k] = true;
+        }
+      }
+
+      const visitedWalls = [];
+      if (Array.isArray(parsed.visitedWalls)) {
+        const seen = new Set();
+        for (const w of parsed.visitedWalls) {
+          if (Number.isInteger(w) && w >= 0 && w <= 3 && !seen.has(w)) {
+            seen.add(w);
+            visitedWalls.push(w);
+          }
+        }
+      }
+
+      // Migrate legacy numeric viewedArt indices to stable gallery item IDs.
+      const viewedArt = [];
+      if (Array.isArray(parsed.viewedArt)) {
+        const seen = new Set();
+        for (const entry of parsed.viewedArt) {
+          const id =
+            typeof entry === "number" && Number.isInteger(entry) && galleryIds[entry]
+              ? galleryIds[entry]
+              : typeof entry === "string" && validArt.has(entry)
+                ? entry
+                : null;
+          if (id && !seen.has(id)) {
+            seen.add(id);
+            viewedArt.push(id);
+          }
+        }
+      }
+
       return {
-        ...defaultState,
-        ...parsed,
-        items: Array.isArray(parsed.items) ? parsed.items : [],
-        memories: Array.isArray(parsed.memories) ? parsed.memories : [],
-        clues: Array.isArray(parsed.clues) ? parsed.clues : [],
-        solved: parsed.solved && typeof parsed.solved === "object" ? parsed.solved : {},
-        visitedWalls: Array.isArray(parsed.visitedWalls) ? parsed.visitedWalls : [],
-        viewedArt: Array.isArray(parsed.viewedArt) ? parsed.viewedArt : [],
-        viewedProjects: Array.isArray(parsed.viewedProjects) ? parsed.viewedProjects : [],
-        viewedArchive: Array.isArray(parsed.viewedArchive) ? parsed.viewedArchive : [],
+        ...base,
+        items: dedupeValid(parsed.items, validItems),
+        memories: dedupeValid(parsed.memories, validMemories),
+        clues: dedupeValid(parsed.clues, validClues),
+        solved,
+        moonLooks: cleanInt(parsed.moonLooks),
+        switchClicks: cleanInt(parsed.switchClicks),
+        fanClicks: cleanInt(parsed.fanClicks),
+        chairSeen: cleanInt(parsed.chairSeen),
+        jarAt: Array.isArray(parsed.jarAt) ? parsed.jarAt.slice(0, 4) : base.jarAt,
+        endingSeen: Boolean(parsed.endingSeen),
+        visitedWalls,
+        viewedArt,
+        viewedProjects: dedupeValid(parsed.viewedProjects, validProjects),
+        viewedArchive: dedupeValid(parsed.viewedArchive, validArchive),
+        easel: Boolean(parsed.easel),
       };
     } catch {
-      return { ...defaultState };
+      return base;
     }
   }
 
@@ -190,6 +308,20 @@
     renderInventory();
   }
 
+  function maybeUnlockCompletionist() {
+    if (state.memories.includes("completionist")) return;
+    const allClues = Object.keys(C.clues).every((id) => state.clues.includes(id));
+    const allOtherMemories = C.memories
+      .filter((m) => m.id !== "completionist")
+      .every((m) => state.memories.includes(m.id));
+    if (allClues && allOtherMemories) {
+      grantMemory("completionist");
+      if (!modalOpen && !endingOpen) {
+        hint("Every clue in the room has been found. The walls have nothing left to hide.", 6000);
+      }
+    }
+  }
+
   function grantMemory(id) {
     if (!id || state.memories.includes(id)) return;
     const memory = C.memories.find((m) => m.id === id);
@@ -201,22 +333,15 @@
       showMemoryToast(memory.title);
       sfx("success");
     }
+    if (id !== "completionist") maybeUnlockCompletionist();
   }
 
   function unlockClue(id) {
-    if (!id || state.clues.includes(id)) return;
+    if (!id || !C.clues[id] || state.clues.includes(id)) return;
     state.clues.push(id);
     saveState();
     sfx("page");
-    if (
-      state.clues.length >= Object.keys(C.clues).length &&
-      !state.memories.includes("completionist")
-    ) {
-      grantMemory("completionist");
-      if (!modalOpen && !endingOpen) {
-        hint("Every clue in the room has been found. The walls have nothing left to hide.", 6000);
-      }
-    }
+    maybeUnlockCompletionist();
   }
 
   function updateJournalCount() {
@@ -269,7 +394,7 @@
     }
   }
 
-  function nextLine() {
+  function nextLine(minMs = 0) {
     window.clearTimeout(hintTimer);
     if (!hintToast) return;
     ensureHintUI();
@@ -280,6 +405,7 @@
       return;
     }
     const text = typeof line === "string" ? line : line.text;
+    const wait = typeof line === "object" && line.ms ? line.ms : minMs;
     hintToast.classList.remove("show");
     void hintToast.offsetWidth;
     hintTextEl.textContent = text;
@@ -288,12 +414,15 @@
     hintToast.classList.toggle("more", hasMore);
     hintNextBtn.hidden = !hasMore;
     hintToast.classList.add("show");
-    hintTimer = window.setTimeout(nextLine, Math.max(3000, 1500 + text.length * 62));
+    hintTimer = window.setTimeout(
+      () => nextLine(),
+      Math.max(wait || 0, 3000, 1500 + text.length * 62),
+    );
   }
 
-  function say(lines) {
+  function say(lines, minMs = 0) {
     sayQueue = [].concat(lines).filter(Boolean);
-    nextLine();
+    nextLine(minMs);
   }
 
   // Wait for whatever is being said to finish first.
@@ -306,8 +435,8 @@
     } else say([line]);
   }
 
-  function hint(text) {
-    say([text]);
+  function hint(text, ms = 0) {
+    say([text], ms);
   }
 
   function showMemoryToast(title) {
@@ -324,16 +453,23 @@
     }
     if (!memoryQueue.length) {
       memoryShowing = false;
+      memoryFadingOut = false;
       return;
     }
     memoryShowing = true;
+    memoryFadingOut = false;
     memoryToastTitle.textContent = memoryQueue.shift();
     memoryToast.hidden = false;
     requestAnimationFrame(() => memoryToast.classList.add("show"));
     window.clearTimeout(memoryTimer);
+    window.clearTimeout(memoryFadeTimer);
     memoryTimer = window.setTimeout(() => {
+      memoryTimer = 0;
+      memoryFadingOut = true;
       memoryToast.classList.remove("show");
-      window.setTimeout(() => {
+      memoryFadeTimer = window.setTimeout(() => {
+        memoryFadeTimer = 0;
+        memoryFadingOut = false;
         if (!memoryToast.classList.contains("show")) memoryToast.hidden = true;
         nextMemoryToast();
       }, 320);
@@ -353,15 +489,24 @@
       const item = C.items[id];
       if (!item) continue;
       const picked = id === selectedId;
+      const row = document.createElement("div");
+      row.setAttribute("role", "listitem");
+      row.style.display = "contents";
       const slot = document.createElement("button");
       slot.type = "button";
       slot.className = `inventory-slot${picked ? " selected" : ""}`;
+      slot.dataset.itemId = id;
       slot.setAttribute("aria-label", item.name);
       slot.setAttribute("aria-pressed", String(picked));
-      slot.innerHTML = `<span class="inventory-icon"><img src="${itemSrc(id)}" alt="" draggable="false"></span><span class="inventory-name">${item.name}</span>`;
+      slot.innerHTML = `<span class="inventory-icon"><img src="${itemSrc(id)}" alt="" draggable="false"></span><span class="inventory-name">${esc(item.name)}</span>`;
       slot.addEventListener("click", () => selectItem(id));
-      inventoryEl.appendChild(slot);
+      row.appendChild(slot);
+      inventoryEl.appendChild(row);
     }
+  }
+
+  function findSlot(id) {
+    return inventoryEl ? inventoryEl.querySelector(`[data-item-id="${id}"]`) : null;
   }
 
   function isPicture(id) {
@@ -381,7 +526,7 @@
     const muted = window.CubeAudio.isMuted();
     soundBtn.classList.toggle("muted", muted);
     soundBtn.setAttribute("aria-pressed", muted ? "false" : "true");
-    soundBtn.setAttribute("aria-label", muted ? "Unmute sound (M)" : "Mute sound (M)");
+    soundBtn.setAttribute("aria-label", "Sound (M)");
   }
 
   function toggleSound() {
@@ -505,7 +650,7 @@
       card.setAttribute("aria-label", `Open project dossier: ${project.name}`);
       card.innerHTML = `
         <span class="project-pin" aria-hidden="true"></span>
-        <strong class="project-name">${project.name}</strong>
+        <strong class="project-name">${esc(project.name)}</strong>
         <svg class="scribble" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true"><path d="${scribble(i)}"/></svg>
       `;
       card.addEventListener("click", (ev) => {
@@ -663,7 +808,7 @@
     // It never moves while it is being watched: only between one look and the next.
     chairEl.classList.toggle("here", here);
     if (!here) return;
-    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261226-1`;
+    const src = `${ART}${spot.sitter ? "chair-sitter" : "chair"}.webp${VER}`;
     if (chairEl.getAttribute("src") !== src) chairEl.src = src;
     chairEl.style.left = `${spot.left}%`;
     chairEl.style.bottom = `${spot.bottom}%`;
@@ -673,17 +818,18 @@
       saveState();
       unlockClue("chair");
       sfx(spot.sitter ? "dread" : "creak");
-      window.setTimeout(
-        () =>
-          murmur(
-            spot.sitter
-              ? "The chair is not empty any more. It is waiting for the tape."
-              : step === 1
-                ? "Was there always a chair here?"
-                : "The chair has moved.",
-          ),
-        700,
-      );
+      window.clearTimeout(chairTimer);
+      chairTimer = window.setTimeout(() => {
+        chairTimer = 0;
+        if (modalOpen || endingOpen || roomView.dataset.room !== "3") return;
+        murmur(
+          spot.sitter
+            ? "The chair is not empty any more. It is waiting for the tape."
+            : step === 1
+              ? "Was there always a chair here?"
+              : "The chair has moved.",
+        );
+      }, 700);
     }
   }
 
@@ -693,7 +839,7 @@
 
     const dark = document.createElement("img");
     dark.className = "study-dark";
-    dark.src = "images/wall-study-dark.webp?v=20261226-1";
+    dark.src = `${ART}wall-study-dark.webp${VER}`;
     dark.alt = "";
     dark.draggable = false;
     scene.insertBefore(dark, $("#atmosphere"));
@@ -855,7 +1001,7 @@
       h: 4.4,
       label: "A mark on the baseboard",
       className: "hotspot-secret hotspot-rune",
-      onClick: () => collectRune("rune-study", "the study"),
+      onClick: needsLight(() => collectRune("rune-study", "the study")),
     });
   }
 
@@ -958,8 +1104,7 @@
   }
 
   function placePhoto() {
-    const i = state.items.indexOf("old-photo");
-    const slot = i >= 0 && inventoryEl ? inventoryEl.children[i] : null;
+    const slot = findSlot("old-photo");
     const from = slot ? slot.getBoundingClientRect() : pocketRect();
     removeItem("old-photo");
     state.easel = true;
@@ -1031,7 +1176,7 @@
     saveState();
     renderEasel();
     addItem("old-photo");
-    const slot = inventoryEl && inventoryEl.lastElementChild;
+    const slot = findSlot("old-photo");
     fly(itemSrc("old-photo"), from, slot ? slot.getBoundingClientRect() : pocketRect());
     say(["Back in the pocket. It is only a photograph again."]);
   }
@@ -1101,8 +1246,6 @@
   /* ----------------------------------------------------------- close-ups
    * No windows. The camera pushes in on the thing itself, and the thing is
    * worked by hand. Positions are in the art's 1920x1080 space. */
-  const ART = "images/";
-  const VER = "?v=20261226-1";
   const ITEM_ART = {
     matchbox: "matchbox",
     "brass-key": "key",
@@ -1115,10 +1258,11 @@
   const itemSrc = (id) => `${ART}it-${ITEM_ART[id]}.webp${VER}`;
   const box = (x, y, w, h) =>
     `left:${(x / 19.2).toFixed(2)}%;top:${(y / 10.8).toFixed(2)}%;width:${(w / 19.2).toFixed(2)}%;height:${(h / 10.8).toFixed(2)}%`;
-  const sprite = (name, x, y, w, h, cls = "", label = "") =>
-    label
-      ? `<button type="button" class="sprite ${cls}" style="${box(x, y, w, h)}" aria-label="${label}"><img src="${ART}it-${name}.webp${VER}" alt="" draggable="false"></button>`
+  function sprite(name, x, y, w, h, cls = "", label = "", extraAttrs = "") {
+    return label
+      ? `<button type="button" class="sprite ${cls}" style="${box(x, y, w, h)}" aria-label="${esc(label)}"${extraAttrs}><img src="${ART}it-${name}.webp${VER}" alt="" draggable="false"></button>`
       : `<img class="sprite ${cls}" style="${box(x, y, w, h)}" src="${ART}it-${name}.webp${VER}" alt="" draggable="false">`;
+  }
 
   function closeup({ scene: name, from, label, stage = "", lines = [], onMount, className = "" }) {
     openModal({
@@ -1169,7 +1313,8 @@
   }
 
   function pocketRect() {
-    const last = inventoryEl && inventoryEl.lastElementChild;
+    const slots = inventoryEl ? inventoryEl.querySelectorAll(".inventory-slot") : [];
+    const last = slots.length ? slots[slots.length - 1] : null;
     const r = last ? last.getBoundingClientRect() : null;
     const v = roomView.getBoundingClientRect();
     return r && r.width
@@ -1186,11 +1331,14 @@
     if (card) card.focus({ preventScroll: true });
     sfx(id === "brass-key" ? "key" : id === "old-photo" ? "paper" : "take");
     addItem(id); // saved at once, so leaving early can never lose the object
-    const slot = inventoryEl.lastElementChild;
+    const slot = findSlot(id);
     if (slot) slot.style.opacity = "0";
     fly(itemSrc(id), from, slot ? slot.getBoundingClientRect() : pocketRect(), () => {
-      const now = inventoryEl.lastElementChild;
-      if (now) now.style.opacity = "";
+      if (slot && slot.isConnected) slot.style.opacity = "";
+      else {
+        const current = findSlot(id);
+        if (current) current.style.opacity = "";
+      }
     });
     refreshHotspotStates();
     if (after) after();
@@ -1198,35 +1346,60 @@
 
   // Use something from the pockets on a place in the picture.
   function useItem(id, target, done) {
-    const i = state.items.indexOf(id);
-    const slot = i >= 0 ? inventoryEl.children[i] : null;
+    const slot = findSlot(id);
     const a = slot ? slot.getBoundingClientRect() : pocketRect();
     removeItem(id);
     fly(itemSrc(id), a, target.getBoundingClientRect(), done);
   }
 
+  function setLockedState(el, unlocked) {
+    if (!el) return;
+    el.disabled = !unlocked;
+    el.tabIndex = unlocked ? 0 : -1;
+    if (unlocked) el.removeAttribute("aria-hidden");
+    else el.setAttribute("aria-hidden", "true");
+  }
+
   function takeKey() {
     const open = !!state.solved.frame;
+    const showKey =
+      !state.solved.brassKey &&
+      !hasItem("brass-key") &&
+      !state.solved.drawer &&
+      !state.solved.chest;
+    const lockedAttr = open ? "" : ' disabled tabindex="-1" aria-hidden="true"';
     closeup({
       scene: "frame",
       from: "hs-frame",
       label: "Behind the crooked picture",
       stage: `
         ${sprite("picture", 650, 112, 620, 800, `swing ${open ? "open" : ""}`, "Crooked picture")}
-        <div class="primer-sheet" role="button" tabindex="0" style="${box(680, 150, 440, 640)}" aria-label="A Braille primer">
+        <button type="button" class="primer-sheet" style="${box(570, 150, 415, 640)}" aria-label="A Braille primer"${lockedAttr}>
           <span class="primer-kicker">for the one who reads in the dark</span>
           ${CODES.brailleChartHTML("abcdefghij".split(""))}
           <span class="primer-rule">k to t: the same cells, with dot three added. u, v, x, y, z: a to e, with dots three and six. w does not follow.</span>
-        </div>
-        ${open ? "" : sprite("key", 1140, 420, 120, 204, "pickable", "Brass key")}
-        <button type="button" class="sprite note-spot" style="${box(1010, 560, 200, 250)}" aria-label="Pinned note"></button>
+        </button>
+        ${showKey ? sprite("key", 1140, 420, 120, 204, "pickable", "Brass key", lockedAttr) : ""}
+        <button type="button" class="sprite note-spot" style="${box(1010, 560, 200, 250)}" aria-label="Pinned note"${lockedAttr}></button>
 `,
       lines: open
-        ? ["Just the nail, and the note. And something folded behind it."]
+        ? showKey
+          ? ["Something brass is still hanging on the nail."]
+          : ["Just the nail, and the note. And something folded behind it."]
         : ["It will not hang straight. I have tried."],
       onMount(card) {
         const picture = $(".swing", card);
+        const primer = $(".primer-sheet", card);
+        const note = $(".note-spot", card);
+        const key = $(".pickable", card);
+        const syncBehind = () => {
+          const isOpen = picture.classList.contains("open");
+          setLockedState(primer, isOpen);
+          setLockedState(note, isOpen);
+          if (key && !key.dataset.taken) setLockedState(key, isOpen);
+        };
         const read = () => {
+          if (!picture.classList.contains("open")) return;
           sfx("paper");
           unlockClue("frame");
           say([
@@ -1237,6 +1410,7 @@
         picture.addEventListener("click", () => {
           const opened = picture.classList.toggle("open");
           sfx("frame");
+          syncBehind();
           if (opened && !state.solved.frame) {
             state.solved.frame = true;
             saveState();
@@ -1244,8 +1418,8 @@
             refreshHotspotStates();
           }
         });
-        $(".note-spot", card).addEventListener("click", read);
-        $(".primer-sheet", card).addEventListener("click", () => {
+        note.addEventListener("click", read);
+        primer.addEventListener("click", () => {
           if (!picture.classList.contains("open")) return;
           sfx("page");
           if (!state.clues.includes("primer")) {
@@ -1254,20 +1428,22 @@
           }
           say(["Six dots in a cell. Each letter is one cell, and the cells are felt, not seen."]);
         });
-        const key = $(".pickable", card);
         if (key) {
           key.addEventListener("click", () => {
+            if (!picture.classList.contains("open")) return;
             state.solved.frame = true;
+            state.solved.brassKey = true;
             saveState();
             grantMemory("brass-key");
             pickUp(key, "brass-key", () => say(["A brass key. It is cut like a moth."]));
           });
         }
+        syncBehind();
       },
     });
   }
 
-  function openProject(id) {
+  function openProject(id, restoreFocus) {
     const project = C.projects.find((p) => p.id === id);
     if (!project) return;
     const index = C.projects.indexOf(project);
@@ -1278,15 +1454,16 @@
       stage: `
         <article class="sheet dossier" tabindex="0">
           <p class="sheet-kicker">File ${String(index + 1).padStart(2, "0")} · ${project.status === "building" ? "still being written" : "complete"}</p>
-          <h2>${project.name}</h2>
-          <p class="sheet-sub">${project.subtitle}</p>
-          <p>${project.description}</p>
-          <ul>${project.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
-          <p class="sheet-stack">${project.stack.join(" · ")}</p>
-          ${project.repoUrl ? `<a class="sheet-link" href="${project.repoUrl}" target="_blank" rel="noopener noreferrer">See it on GitHub ↗</a>` : ""}
+          <h2>${esc(project.name)}</h2>
+          <p class="sheet-sub">${esc(project.subtitle)}</p>
+          <p>${esc(project.description)}</p>
+          <ul>${project.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
+          <p class="sheet-stack">${esc(project.stack.join(" · "))}</p>
+          ${project.repoUrl ? `<a class="sheet-link" href="${esc(project.repoUrl)}" target="_blank" rel="noopener noreferrer">See it on GitHub ↗</a>` : ""}
         </article>`,
       lines: [project.whisper],
     });
+    if (restoreFocus) lastFocus = restoreFocus;
     if (!state.viewedProjects.includes(id)) {
       state.viewedProjects.push(id);
       saveState();
@@ -1299,6 +1476,7 @@
 
   function openRadio() {
     const powered = !!state.solved.radio;
+    const alreadyDecoded = !!state.solved.radioDecoded;
     closeup({
       scene: "radio",
       from: "hs-radio",
@@ -1310,13 +1488,13 @@
         <span class="signal-lamp" style="${box(1000, 298, 30, 30)}" aria-hidden="true"></span>
         ${powered ? sprite("fuse", 1120, 730, 220, 80, "fuse-in") : ""}
         <button type="button" class="sprite fuse-slot" style="${box(1090, 712, 280, 116)}" aria-label="Fuse holder"></button>
-        <button type="button" class="sprite dial" style="${box(1002, 542, 136, 136)}" aria-label="Tuning dial"></button>
-        <button type="button" class="sprite dial" style="${box(1322, 542, 136, 136)}" aria-label="Volume dial"></button>
+        <span class="sprite dial" style="${box(1002, 542, 136, 136)}" aria-hidden="true"></span>
+        <span class="sprite dial" style="${box(1322, 542, 136, 136)}" aria-hidden="true"></span>
         <div class="morse-cardwrap" style="${box(30, 330, 280, 470)}">${CODES.morseCardHTML(CODES.ANSWERS.missingFromCard)}</div>
         <div class="decoder" style="${box(1612, 236, 292, 420)}" role="group" aria-label="Decoder pad">
           <p class="decoder-kicker">Key it back. Press for a dot, hold for a dash.</p>
-          <p class="decoder-row"><span class="decoder-heard" aria-label="Pending symbols">•</span><span class="decoder-text" aria-live="polite">—</span></p>
-          <p class="decoder-msg" aria-live="polite"></p>
+          <p class="decoder-row"><span class="decoder-heard" aria-label="Pending symbols">•</span><span class="decoder-text" aria-live="polite">${alreadyDecoded ? esc(CODES.ANSWERS.message) : "—"}</span></p>
+          <p class="decoder-msg" aria-live="polite">${alreadyDecoded ? "Received. The needle stops." : ""}</p>
           <div class="decoder-buttons">
             <button type="button" data-do="letter">letter</button>
             <button type="button" data-do="word">word</button>
@@ -1324,7 +1502,7 @@
             <button type="button" data-do="check">check</button>
           </div>
         </div>
-        <button type="button" class="telegraph" style="${box(1612, 690, 292, 160)}" aria-label="Telegraph key. Press for a dot, hold for a dash. Space works too.">
+        <button type="button" class="telegraph" style="${box(1612, 690, 292, 160)}" aria-label="Telegraph key. Press for a dot, hold for a dash. Space keys it; Enter sends a dot.">
           <svg viewBox="0 0 200 110" aria-hidden="true">
             <rect x="10" y="84" width="180" height="18" rx="4" class="tg-base"/>
             <rect x="150" y="66" width="30" height="20" class="tg-post"/>
@@ -1332,12 +1510,17 @@
             <circle cx="112" cy="40" r="9" class="tg-knob"/>
           </svg>
         </button>`,
-      lines: powered
-        ? ["The needle is talking. Short and long.", "Watch the little lamp, and key what it says."]
-        : [
-            "It hums, the way a throat does before a word.",
-            "The fuse holder is empty. Two brass clips, nothing between them.",
-          ],
+      lines: alreadyDecoded
+        ? ["The radio is quiet now.", "Count doors, jars, frames, lanterns."]
+        : powered
+          ? [
+              "The needle is talking. Short and long.",
+              "Watch the little lamp, and key what it says.",
+            ]
+          : [
+              "It hums, the way a throat does before a word.",
+              "The fuse holder is empty. Two brass clips, nothing between them.",
+            ],
       onMount(card) {
         const pad = $(".decoder", card);
         const telegraph = $(".telegraph", card);
@@ -1345,14 +1528,26 @@
         const out = $(".decoder-text", card);
         const msg = $(".decoder-msg", card);
         let pending = "";
-        let text = "";
+        let text = alreadyDecoded ? CODES.ANSWERS.message : "";
         let downAt = 0;
+        let activePointer = null;
         const decoded = () => !!state.solved.radioDecoded;
         const live = () => !!state.solved.radio && !decoded();
         const render = () => {
           heard.textContent = pending ? pending.replace(/\./g, "•").replace(/-/g, "—") : "•";
           out.textContent = text || "—";
         };
+        const resetKey = () => {
+          downAt = 0;
+          activePointer = null;
+          telegraph.classList.remove("down");
+        };
+        window.addEventListener("blur", resetKey);
+        onModalCleanup(() => window.removeEventListener("blur", resetKey));
+
+        if (powered && !alreadyDecoded) {
+          telegraph.focus({ preventScroll: true });
+        }
 
         const commit = () => {
           if (!pending) return;
@@ -1376,21 +1571,28 @@
           }
         };
         const erase = () => {
+          if (decoded()) return;
           if (pending) pending = pending.slice(0, -1);
           else text = text.slice(0, -1);
           msg.textContent = "";
           render();
         };
         const check = () => {
+          if (decoded()) return;
           commit();
           const said = text.trim().replace(/\s+/g, " ");
           if (said === CODES.ANSWERS.message) {
             state.solved.radioDecoded = true;
             saveState();
+            window.clearTimeout(transmitTimer);
+            transmitTimer = 0;
+            const lamp = $(".signal-lamp", card);
+            if (lamp) lamp.classList.remove("lit");
             grantMemory("radio");
             unlockClue("radio");
             sfx("success");
             msg.textContent = "Received. The needle stops.";
+            render();
             refreshHotspotStates();
             say([
               "The radio stops talking. The order is written now.",
@@ -1409,41 +1611,69 @@
             if (!state.solved.radio) say(["Nothing answers the key. The radio has no power."]);
             return;
           }
-          // A key whose release never arrived (focus lost mid-press) must not jam the key.
-          if (downAt && performance.now() - downAt < 3000) return;
+          if (downAt) return;
           downAt = performance.now();
           telegraph.classList.add("down");
-          sfx("tick");
+          sfx("morseDot");
         };
         const release = () => {
           if (!downAt) return;
           const held = performance.now() - downAt;
           downAt = 0;
+          activePointer = null;
           telegraph.classList.remove("down");
           pending += held < 240 ? "." : "-";
           render();
         };
         telegraph.addEventListener("pointerdown", (ev) => {
+          if (ev.button) return;
           ev.preventDefault();
+          if (activePointer !== null) return;
+          activePointer = ev.pointerId;
+          try {
+            telegraph.setPointerCapture(ev.pointerId);
+          } catch {
+            /* synthetic pointer events may not support capture */
+          }
           press();
         });
-        telegraph.addEventListener("pointerup", release);
-        telegraph.addEventListener("pointercancel", release);
-        telegraph.addEventListener("pointerleave", release);
+        telegraph.addEventListener("pointerup", (ev) => {
+          if (activePointer !== null && ev.pointerId !== activePointer) return;
+          release();
+        });
+        telegraph.addEventListener("pointercancel", (ev) => {
+          if (activePointer !== null && ev.pointerId !== activePointer) return;
+          resetKey();
+        });
+        telegraph.addEventListener("lostpointercapture", () => {
+          if (downAt) release();
+        });
+        // Prevent browser's synthesized click from firing anything extra.
+        telegraph.addEventListener("click", (ev) => {
+          if (ev.detail === 0 && live()) {
+            pending += ".";
+            sfx("morseDot");
+            render();
+          }
+        });
         card.addEventListener("keydown", (ev) => {
           if (!card.isConnected) return;
-          const isInteractiveTarget =
-            ev.target &&
-            ev.target.closest &&
-            ev.target.closest("button, a, input") &&
-            !ev.target.closest(".telegraph");
+          const onTelegraph = !!(ev.target && ev.target.closest && ev.target.closest(".telegraph"));
+          const isOtherInteractive =
+            ev.target && ev.target.closest && ev.target.closest("button, a, input") && !onTelegraph;
           if (ev.key === " ") {
-            if (isInteractiveTarget) return;
+            if (isOtherInteractive) return;
             ev.preventDefault();
             ev.stopPropagation();
             if (!ev.repeat) press();
           } else if (ev.key === "Enter") {
-            if (isInteractiveTarget) return;
+            if (onTelegraph) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (!ev.repeat) press();
+              return;
+            }
+            if (isOtherInteractive) return;
             ev.preventDefault();
             ev.stopPropagation();
             commit();
@@ -1452,19 +1682,18 @@
             ev.stopPropagation();
             word();
           } else if (ev.key === "Backspace") {
+            if (isOtherInteractive) return;
             ev.preventDefault();
             ev.stopPropagation();
             erase();
           }
         });
         card.addEventListener("keyup", (ev) => {
-          if (ev.key === " ") {
-            const isInteractiveTarget =
-              ev.target &&
-              ev.target.closest &&
-              ev.target.closest("button, a, input") &&
-              !ev.target.closest(".telegraph");
-            if (isInteractiveTarget) return;
+          const onTelegraph = !!(ev.target && ev.target.closest && ev.target.closest(".telegraph"));
+          const isOtherInteractive =
+            ev.target && ev.target.closest && ev.target.closest("button, a, input") && !onTelegraph;
+          if (ev.key === " " || (ev.key === "Enter" && onTelegraph)) {
+            if (isOtherInteractive) return;
             ev.preventDefault();
             ev.stopPropagation();
             release();
@@ -1491,6 +1720,7 @@
             if (!card.isConnected) return;
             card.classList.add("on");
             sfx("lock");
+            telegraph.focus({ preventScroll: true });
             trackModalTimer(window.setTimeout(() => card.isConnected && transmit(card), 500));
           });
           say(["The fuse takes. Something in the radio begins to talk."]);
@@ -1501,8 +1731,8 @@
     });
   }
 
-  // The radio repeats its message. Dots and dashes show on the little lamp, and
-  // sound with them when the sound is on. The message stops once it is keyed back.
+  // The radio repeats its message. Dots and dashes show on the little lamp and
+  // play distinct 1:3 CW tones when sound is on. Stops once decoded.
   function transmit(card) {
     const tx = CODES.encodeMorse(CODES.ANSWERS.message);
     const lamp = $(".signal-lamp", card);
@@ -1516,18 +1746,18 @@
         return;
       }
       if (ch === "." || ch === "-") {
-        lamp.classList.add("lit");
-        sfx(ch === "." ? "tick" : "click");
+        if (lamp) lamp.classList.add("lit");
+        sfx(ch === "." ? "morseDot" : "morseDash");
         transmitTimer = window.setTimeout(
           () => {
-            lamp.classList.remove("lit");
-            transmitTimer = window.setTimeout(next, 240);
+            if (lamp) lamp.classList.remove("lit");
+            transmitTimer = window.setTimeout(next, 180);
           },
-          ch === "." ? 220 : 660,
+          ch === "." ? 180 : 540,
         );
         return;
       }
-      transmitTimer = window.setTimeout(next, ch === "/" ? 1300 : 620);
+      transmitTimer = window.setTimeout(next, ch === "/" ? 900 : 360);
     };
     window.clearTimeout(transmitTimer);
     next();
@@ -1565,12 +1795,14 @@
   }
 
   function normalizeJarAt(raw) {
-    if (state.solved.jars && !state.solved.matchbox) return solvedJarAt();
+    const isValid = (arr) =>
+      Array.isArray(arr) &&
+      arr.length === JAR_LETTERS.length &&
+      arr.every((p) => Number.isInteger(p) && p >= 0 && p < JAR_PLACES.length) &&
+      new Set(arr).size === arr.length;
+    if (state.solved.jars && !isValid(raw)) return solvedJarAt();
     if (!Array.isArray(raw) || raw.length !== JAR_LETTERS.length) return [0, 1, 2, 3];
-    const valid =
-      raw.every((p) => Number.isInteger(p) && p >= 0 && p < JAR_PLACES.length) &&
-      new Set(raw).size === raw.length;
-    if (valid) return raw.slice();
+    if (isValid(raw)) return raw.slice();
     const used = new Set();
     return raw.map((p) => {
       const clamped = Number.isFinite(p)
@@ -1592,9 +1824,14 @@
 
   let jarAt = normalizeJarAt(state.jarAt);
 
-  function jarsSpellWord() {
+  function jarsSpellWord(positions = jarAt) {
     const word = CODES.ANSWERS.jarWord.toLowerCase();
-    return word.split("").every((ch, place) => JAR_LETTERS[jarAt.indexOf(place)] === ch);
+    for (const offset of [0, 1]) {
+      if (word.split("").every((ch, idx) => JAR_LETTERS[positions.indexOf(offset + idx)] === ch)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function jarMarkup(i) {
@@ -1609,13 +1846,17 @@
     const normalized = normalizeJarAt(state.jarAt);
     if (
       state.solved.jars &&
-      !state.solved.matchbox &&
       (!Array.isArray(state.jarAt) || state.jarAt.some((v, i) => v !== normalized[i]))
     ) {
       state.jarAt = normalized.slice();
       saveState();
     }
     jarAt = normalized;
+    if (state.solved.jars && !jarsSpellWord(jarAt)) {
+      jarAt = solvedJarAt();
+      state.jarAt = jarAt.slice();
+      saveState();
+    }
     closeup({
       scene: "shelf",
       from: "hs-shelf",
@@ -1659,13 +1900,26 @@
             if (ev.button) return;
             ev.preventDefault();
             jar.focus({ preventScroll: true });
-            jar.setPointerCapture(ev.pointerId);
+            const pointerId = ev.pointerId;
+            try {
+              jar.setPointerCapture(pointerId);
+            } catch {
+              /* synthetic pointer events may not support capture */
+            }
             const unit = card.clientWidth / 1920;
             const startX = ev.clientX;
             const home = JAR_PLACES[jarAt[i]];
             let at = home;
             let dragged = false;
+            const cleanup = () => {
+              jar.removeEventListener("pointermove", drag);
+              jar.removeEventListener("pointerup", drop);
+              jar.removeEventListener("pointercancel", drop);
+              jar.removeEventListener("lostpointercapture", drop);
+              jar.classList.remove("held-jar");
+            };
             const drag = (e) => {
+              if (e.pointerId !== pointerId) return;
               const dx = e.clientX - startX;
               if (!dragged && Math.abs(dx) < 6) return;
               dragged = true;
@@ -1674,10 +1928,8 @@
               jar.style.left = `${at / 19.2}%`;
             };
             const drop = (e) => {
-              jar.removeEventListener("pointermove", drag);
-              jar.removeEventListener("pointerup", drop);
-              jar.removeEventListener("pointercancel", drop);
-              jar.classList.remove("held-jar");
+              if (e.pointerId !== undefined && e.pointerId !== pointerId) return;
+              cleanup();
               if (!dragged) {
                 if (e.type === "pointerup") touchCell(i);
                 return;
@@ -1686,11 +1938,15 @@
               JAR_PLACES.forEach((x, k) => {
                 if (Math.abs(x - at) < Math.abs(JAR_PLACES[best] - at)) best = k;
               });
-              move(i, e.type === "pointercancel" ? jarAt[i] : best);
+              move(
+                i,
+                e.type === "pointercancel" || e.type === "lostpointercapture" ? jarAt[i] : best,
+              );
             };
             jar.addEventListener("pointermove", drag);
             jar.addEventListener("pointerup", drop);
             jar.addEventListener("pointercancel", drop);
+            jar.addEventListener("lostpointercapture", drop);
           });
           // Enter and Space arrive as a click with no pointer behind it.
           jar.addEventListener("click", (ev) => {
@@ -1703,7 +1959,8 @@
             move(i, jarAt[i] + d);
           });
         });
-        if (state.solved.jars) addMatchbox(card);
+        if (!state.solved.jars && jarsSpellWord()) solveJars(card);
+        else if (state.solved.jars) addMatchbox(card);
       },
     });
   }
@@ -1733,9 +1990,11 @@
   function addMatchbox(card) {
     const stage = $(".stage", card);
     if (!stage || state.solved.matchbox || $(".pickable", stage)) return;
+    // Put the matchbox in whichever shelf slot stayed empty (slot 0 if LAMP is right-aligned).
+    const slotX = jarAt.includes(4) && !jarAt.includes(0) ? JAR_PLACES[0] + 20 : 1490;
     stage.insertAdjacentHTML(
       "beforeend",
-      sprite("matchbox", 1490, 596, 250, 184, "pickable", "Matchbox"),
+      sprite("matchbox", slotX, 596, 250, 184, "pickable", "Matchbox"),
     );
     const match = $(".pickable", stage);
     match.addEventListener("click", () => {
@@ -1767,17 +2026,20 @@
 
   function openDrawer() {
     const open = !!state.solved.drawer;
+    const showReel = !state.solved.reelOne && !hasItem("shard-one") && !state.solved.chest;
+    const reelLocked = open ? "" : ' disabled tabindex="-1" aria-hidden="true"';
+    const frontLocked = open ? ' disabled tabindex="-1" aria-hidden="true"' : "";
     closeup({
       scene: "drawer",
       from: "hs-drawer",
       label: "The desk drawer",
       stage: `
-        ${open && !state.solved.reelOne && !hasItem("shard-one") && !state.solved.chest ? sprite("reel1", 790, 428, 300, 300, "pickable", "Half a tape reel") : ""}
-        ${open ? "" : sprite("reel1", 790, 428, 300, 300, "pickable", "Half a tape reel")}
-        ${sprite("drawerfront", 460, 290, 1000, 490, `drawer-front ${open ? "open" : ""}`, "Locked drawer")}`,
+        ${showReel ? sprite("reel1", 790, 428, 300, 300, "pickable", "Half a tape reel", reelLocked) : ""}
+        ${sprite("drawerfront", 460, 290, 1000, 490, `drawer-front ${open ? "open" : ""}`, "Locked drawer", frontLocked)}`,
       lines: open ? ["It smells of lamp oil."] : ["Locked."],
       onMount(card) {
         const front = $(".drawer-front", card);
+        const reel = $(".pickable", card);
         front.addEventListener("click", () => {
           if (state.solved.drawer) return;
           if (!hasItem("brass-key")) {
@@ -1794,6 +2056,7 @@
           state.solved.drawer = true;
           saveState();
           grantMemory("drawer");
+          setLockedState(front, false);
           useItem("brass-key", front, () => {
             if (!card.isConnected) return;
             sfx("lock");
@@ -1802,15 +2065,16 @@
                 if (!card.isConnected) return;
                 sfx("drawer");
                 front.classList.add("open");
+                if (reel && !reel.dataset.taken) setLockedState(reel, true);
                 say(["Half a tape reel. Broken on purpose, by somebody in a hurry."]);
               }, 420),
             );
           });
           refreshHotspotStates();
         });
-        const reel = $(".pickable", card);
         if (reel) {
           reel.addEventListener("click", () => {
+            if (!state.solved.drawer) return;
             state.solved.reelOne = true;
             saveState();
             pickUp(reel, "shard-one", () => say(["The label says: 1 of. Then it is torn."]));
@@ -1830,8 +2094,8 @@
       label: "The clock. Drag the hands, or use the arrow keys.",
       stage: `
         <div class="dial-area" style="${box(560, 140, 800, 800)}" role="group" aria-label="Clock hands">
-          <button type="button" class="hand hand-hour" aria-label="Hour hand"></button>
-          <button type="button" class="hand hand-minute" aria-label="Minute hand"></button>
+          <button type="button" class="hand hand-hour" role="spinbutton" aria-label="Hour hand" aria-valuemin="1" aria-valuemax="12" aria-valuenow="${clockTime.h}"></button>
+          <button type="button" class="hand hand-minute" role="spinbutton" aria-label="Minute hand" aria-valuemin="0" aria-valuemax="55" aria-valuenow="${clockTime.m}"></button>
           <span class="hand-pin"></span>
         </div>`,
       lines: solved
@@ -1848,9 +2112,14 @@
         let settle = 0;
         onModalCleanup(() => window.clearTimeout(settle));
         const draw = () => {
+          const textTime = `${clockTime.h}:${String(clockTime.m).padStart(2, "0")}`;
           hands.h.style.transform = `rotate(${(clockTime.h % 12) * 30 + clockTime.m * 0.5}deg)`;
           hands.m.style.transform = `rotate(${clockTime.m * 6}deg)`;
-          dial.dataset.time = `${clockTime.h}:${String(clockTime.m).padStart(2, "0")}`;
+          hands.h.setAttribute("aria-valuenow", String(clockTime.h));
+          hands.h.setAttribute("aria-valuetext", textTime);
+          hands.m.setAttribute("aria-valuenow", String(clockTime.m));
+          hands.m.setAttribute("aria-valuetext", textTime);
+          dial.dataset.time = textTime;
         };
         draw();
         // The hands are geared together, as on a real clock.
@@ -1864,7 +2133,8 @@
           draw();
           window.clearTimeout(settle);
         };
-        const released = () => {
+        const released = (didMove) => {
+          if (!didMove) return;
           window.clearTimeout(settle);
           settle = window.setTimeout(() => {
             if (!card.isConnected || state.solved.clock) return;
@@ -1891,11 +2161,18 @@
         for (const which of ["h", "m"]) {
           const hand = hands[which];
           hand.addEventListener("pointerdown", (ev) => {
-            if (state.solved.clock) return;
+            if (state.solved.clock || ev.button) return;
             ev.preventDefault();
             hand.focus({ preventScroll: true });
-            hand.setPointerCapture(ev.pointerId);
+            const pointerId = ev.pointerId;
+            try {
+              hand.setPointerCapture(pointerId);
+            } catch {
+              /* synthetic pointer events may not support capture */
+            }
+            let didMove = false;
             const move = (e) => {
+              if (e.pointerId !== pointerId) return;
               const r = dial.getBoundingClientRect();
               const deg =
                 (Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) *
@@ -1907,6 +2184,7 @@
                 const h = Math.round((turn - clockTime.m * 0.5 + 360) / 30) % 12 || 12;
                 if (h !== clockTime.h) {
                   clockTime.h = h;
+                  didMove = true;
                   changed();
                 }
               } else {
@@ -1915,19 +2193,23 @@
                 const step = ((mm - clockTime.m + 90) % 60) - 30;
                 if (step) {
                   wind(step);
+                  didMove = true;
                   changed();
                 }
               }
             };
-            const up = () => {
+            const up = (e) => {
+              if (e.pointerId !== undefined && e.pointerId !== pointerId) return;
               hand.removeEventListener("pointermove", move);
               hand.removeEventListener("pointerup", up);
               hand.removeEventListener("pointercancel", up);
-              released();
+              hand.removeEventListener("lostpointercapture", up);
+              if (e.type !== "pointercancel" && e.type !== "lostpointercapture") released(didMove);
             };
             hand.addEventListener("pointermove", move);
             hand.addEventListener("pointerup", up);
             hand.addEventListener("pointercancel", up);
+            hand.addEventListener("lostpointercapture", up);
           });
           hand.addEventListener("keydown", (ev) => {
             const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
@@ -1937,7 +2219,7 @@
             if (which === "h") clockTime.h = ((clockTime.h + d + 11) % 12) + 1;
             else wind(d * 5);
             changed();
-            released();
+            released(true);
           });
         }
       },
@@ -2011,16 +2293,18 @@
     const open = !!state.solved.safe;
     const wheels = [0, 0, 0, 0];
     const gone = !!state.solved.reelTwo || hasItem("shard-two") || !!state.solved.chest;
+    const reelLocked = open ? "" : ' disabled tabindex="-1" aria-hidden="true"';
+    const doorLocked = open ? ' disabled tabindex="-1"' : "";
     closeup({
       scene: "safe",
       from: "hs-safe",
       label: "The wall safe",
       stage: `
-        ${gone ? "" : sprite("reel2", 820, 560, 290, 290, "pickable", "Half a tape reel")}
+        ${gone ? "" : sprite("reel2", 820, 560, 290, 290, "pickable", "Half a tape reel", reelLocked)}
         <div class="safe-door ${open ? "open" : ""}" style="${box(520, 130, 900, 820)}">
           <img src="${ART}it-safedoor.webp${VER}" alt="" draggable="false">
-          ${wheels.map((_, i) => `<button type="button" class="wheel" style="left:${(196 + i * 130) / 9}%" data-wheel="${i}" aria-label="Wheel ${i + 1}: 0"><span>0</span></button>`).join("")}
-          <button type="button" class="safe-handle" aria-label="Turn the handle"><img src="${ART}it-handle.webp${VER}" alt="" draggable="false"></button>
+          ${wheels.map((_, i) => `<button type="button" class="wheel" style="left:${(196 + i * 130) / 9}%" data-wheel="${i}" aria-label="Wheel ${i + 1}: 0"${doorLocked}><span>0</span></button>`).join("")}
+          <button type="button" class="safe-handle" aria-label="Turn the handle"${doorLocked}><img src="${ART}it-handle.webp${VER}" alt="" draggable="false"></button>
         </div>`,
       lines: open
         ? ["Tally marks, on the inside. They go on too long."]
@@ -2030,7 +2314,9 @@
           ],
       onMount(card) {
         const door = $(".safe-door", card);
-        $$(".wheel", card).forEach((w, i) => {
+        const wheelBtns = $$(".wheel", card);
+        const reel = $(".pickable", card);
+        wheelBtns.forEach((w, i) => {
           const turn = (d) => {
             if (state.solved.safe) return;
             wheels[i] = (wheels[i] + d + 10) % 10;
@@ -2099,6 +2385,8 @@
           unlockClue("safe");
           sfx("lock");
           grip.classList.add("turned");
+          wheelBtns.forEach((b) => setLockedState(b, false));
+          setLockedState(grip, false);
           refreshHotspotStates();
           window.clearTimeout(safeDoorTimer);
           safeDoorTimer = window.setTimeout(() => {
@@ -2106,12 +2394,13 @@
             if (!card.isConnected) return;
             sfx("door");
             door.classList.add("open");
+            if (reel && !reel.dataset.taken) setLockedState(reel, true);
             say(["The wall lets go of it.", "Behind me, wood creaks."]);
           }, 620);
         });
-        const reel = $(".pickable", card);
         if (reel) {
           reel.addEventListener("click", () => {
+            if (!state.solved.safe) return;
             state.solved.reelTwo = true;
             saveState();
             pickUp(reel, "shard-two", () =>
@@ -2185,6 +2474,8 @@
           }
           if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
           if (ev.target === blank) return;
+          if (ev.target && ev.target.closest && ev.target.closest("button, a")) return;
+          if (typeof ev.key !== "string") return;
           if (ev.key === "Backspace" || (ev.key.length === 1 && ev.key !== " ")) {
             ev.preventDefault();
             if (blank.readOnly) return;
@@ -2236,12 +2527,17 @@
         const arm = $(".tone-arm", card);
         arm.addEventListener("click", () => {
           const playing = card.classList.toggle("playing");
+          window.clearTimeout(gramophoneTimer);
+          gramophoneTimer = 0;
           if (!playing) {
             sfx("click");
             say(["The room goes on sounding like the record."]);
             return;
           }
-          window.setTimeout(() => sfx("gramophone"), 700);
+          gramophoneTimer = window.setTimeout(() => {
+            gramophoneTimer = 0;
+            if (card.isConnected && card.classList.contains("playing")) sfx("gramophone");
+          }, 700);
           say([
             "A few bars of something slow.",
             "Then just a room. Rain. A clock. This room, with nobody in it.",
@@ -2342,7 +2638,7 @@
       stage: C.skills
         .map(
           (g, i) =>
-            `<button type="button" class="sprite book" style="${box(960 - (n * w) / 2 + i * w, 200, w - 8, 700)}" aria-label="${g.group}: ${g.items.join(", ")}"><img src="${ART}it-book${i % 6}.webp${VER}" alt="" draggable="false"><span>${g.group}</span></button>`,
+            `<button type="button" class="sprite book" style="${box(960 - (n * w) / 2 + i * w, 200, w - 8, 700)}" aria-label="${esc(g.group)}: ${esc(g.items.join(", "))}"><img src="${ART}it-book${i % 6}.webp${VER}" alt="" draggable="false"><span>${esc(g.group)}</span></button>`,
         )
         .join(""),
       lines: ["Handbooks. The operator's successor reads a lot."],
@@ -2369,15 +2665,20 @@
       stage: `
         ${sprite("tape", 500, 250, 380, 380, "spool spool-a")}
         ${sprite("tape", 1040, 250, 380, 380, "spool spool-b")}
-        <button type="button" class="sprite spindle" style="${box(490, 240, 940, 400)}" aria-label="Empty spindles"></button>
-        <button type="button" class="sprite play-key" style="${box(850, 680, 220, 130)}" aria-label="Play"></button>
+        <button type="button" class="sprite spindle" style="${box(490, 240, 940, 400)}" aria-label="Empty spindles" disabled tabindex="-1" aria-hidden="true"></button>
+        <button type="button" class="sprite play-key" style="${box(850, 680, 220, 130)}" aria-label="Play" disabled tabindex="-1" aria-hidden="true"></button>
         ${sprite("chestlid", 290, 50, 1340, 980, "chest-lid", "Chest lid")}`,
       onMount(card) {
         const lid = $(".chest-lid", card);
+        const spindle = $(".spindle", card);
+        const playKey = $(".play-key", card);
         const reels = ["shard-one", "shard-two"];
         lid.addEventListener("click", () => {
           if (lid.classList.contains("open")) return;
           lid.classList.add("open");
+          setLockedState(lid, false);
+          setLockedState(spindle, true);
+          setLockedState(playKey, true);
           sfx("lid");
           say(
             state.solved.chest
@@ -2403,13 +2704,21 @@
           state.solved.chest = true;
           state.solved.cube = true;
           saveState();
+          // Add cube synchronously so closing/reloading mid-animation never drops it.
+          addItem("cube");
+          const cubeSlot = findSlot("cube");
+          if (cubeSlot) cubeSlot.style.opacity = "0";
           grantMemory("cube");
           useItem("shard-one", $(".spool-a", card), () => {});
-          useItem("shard-two", $(".spool-a", card), () => {
+          useItem("shard-two", $(".spool-b", card), () => {
+            if (cubeSlot && cubeSlot.isConnected) cubeSlot.style.opacity = "";
+            else {
+              const current = findSlot("cube");
+              if (current) current.style.opacity = "";
+            }
             if (!card.isConnected) return;
             card.classList.add("loaded");
             sfx("assemble");
-            addItem("cube");
             refreshHotspotStates();
             say([
               "The loose ends find each other before I can line them up.",
@@ -2418,8 +2727,8 @@
             ]);
           });
         };
-        $(".spindle", card).addEventListener("click", load);
-        $(".play-key", card).addEventListener("click", () => {
+        spindle.addEventListener("click", load);
+        playKey.addEventListener("click", () => {
           if (!card.classList.contains("loaded")) {
             load();
             return;
@@ -2504,6 +2813,41 @@
     }
   }
 
+  function passphraseBoxHTML() {
+    return `
+      <form class="passphrase-box" data-passphrase-form autocomplete="off">
+        <input class="passphrase-input" type="text" placeholder="whisper a word…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32" aria-label="Whisper a secret word or passphrase" />
+        <button class="passphrase-btn" type="submit">whisper</button>
+      </form>
+      <p class="passphrase-feedback" aria-live="polite"></p>
+    `;
+  }
+
+  function bindPassphraseForm(root, onResult) {
+    const form = $("[data-passphrase-form]", root);
+    if (!form) return;
+    const input = $(".passphrase-input", form);
+    const feedback = $(".passphrase-feedback", root);
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const raw = (input ? input.value : "").trim().toLowerCase();
+      if (!raw) return;
+      if (input) input.value = "";
+      let reply = "The room listens, and says nothing back.";
+      if (raw === "konami" || raw === "uuddlrlrba" || raw === "↑↑↓↓←→←→ba") {
+        konami = KONAMI.slice(0, -1);
+        checkKonami("a");
+        reply = "The tape skips. For a moment, the room is a game.";
+      } else {
+        typed = raw;
+        const matched = checkTypedWord();
+        if (matched) reply = matched;
+      }
+      if (feedback) feedback.textContent = reply;
+      if (onResult) onResult();
+    });
+  }
+
   function openJournal(tab = "clues") {
     sfx("page");
     openModal({
@@ -2520,13 +2864,13 @@
           ]
             .map(
               ([id, label]) =>
-                `<button type="button" role="tab" class="journal-tab ${
+                `<button type="button" id="journal-tab-${id}" role="tab" aria-controls="journal-content" class="journal-tab ${
                   tab === id ? "active" : ""
                 }" data-journal-tab="${id}" aria-selected="${tab === id}">${label}</button>`,
             )
             .join("")}
         </nav>
-        <div class="journal-content" id="journal-content"></div>
+        <div class="journal-content" id="journal-content" role="tabpanel" aria-labelledby="journal-tab-${tab}"></div>
         <button type="button" class="leaf-turn leaf-back" aria-label="Turn back a page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12L19 2v20z"/></svg></button>
         <button type="button" class="leaf-turn leaf-next" aria-label="Turn the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12L5 2v20z"/></svg></button>
         <div class="journal-foot">
@@ -2536,19 +2880,20 @@
       `,
       onMount(card) {
         const content = $("#journal-content", card);
-        // Nothing scrolls. Text runs on through columns the size of a page, and
-        // turning a leaf moves along by one open spread.
+        const tabBtns = $$(".journal-tab", card);
         const back = $(".leaf-back", card);
         const next = $(".leaf-next", card);
         let spread = 0;
         let spreads = 1;
         const lay = () => {
+          if (!content.isConnected) return;
           const leaf = $(".leaf", content);
           if (!leaf) return;
           const gap = parseFloat(getComputedStyle(leaf).columnGap) || 0;
           const step = leaf.clientWidth + gap;
+          if (!(step > 0)) return;
           spreads = Math.max(1, Math.ceil((leaf.scrollWidth + gap - 4) / step));
-          spread = Math.min(spread, spreads - 1);
+          spread = Math.max(0, Math.min(spread, spreads - 1));
           leaf.style.transform = `translateX(${-spread * step}px)`;
           back.hidden = spread === 0;
           next.hidden = spread >= spreads - 1;
@@ -2561,9 +2906,33 @@
           sfx("page");
           lay();
         };
+        const updateSub = () => {
+          const sub = $(".journal-sub", card);
+          if (sub) {
+            sub.textContent = `${state.memories.length} of ${C.memories.length} memories · ${state.clues.length} of ${Object.keys(C.clues).length} clues`;
+          }
+        };
         back.addEventListener("click", () => turn(-1));
         next.addEventListener("click", () => turn(1));
         card.addEventListener("keydown", (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest("input, textarea")) return;
+          const inTabs = !!(
+            ev.target &&
+            ev.target.closest &&
+            ev.target.closest('[role="tablist"]')
+          );
+          if (inTabs && (ev.key === "ArrowRight" || ev.key === "ArrowLeft")) {
+            ev.preventDefault();
+            const idx = tabBtns.indexOf(ev.target);
+            if (idx >= 0) {
+              const nextIdx =
+                (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabBtns.length) % tabBtns.length;
+              tabBtns[nextIdx].focus({ preventScroll: true });
+              sfx("page");
+              render(tabBtns[nextIdx].dataset.journalTab);
+            }
+            return;
+          }
           const d = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[ev.key];
           if (!d) return;
           ev.preventDefault();
@@ -2573,20 +2942,38 @@
         content.addEventListener("focusin", (ev) => {
           content.scrollLeft = 0;
           const leaf = $(".leaf", content);
-          const x = ev.target.getBoundingClientRect().left - leaf.getBoundingClientRect().left;
+          if (!leaf || !ev.target || !ev.target.getBoundingClientRect) return;
           const gap = parseFloat(getComputedStyle(leaf).columnGap) || 0;
-          const to = Math.floor((x + 2) / (leaf.clientWidth + gap));
+          const step = leaf.clientWidth + gap;
+          if (!(step > 0)) return;
+          const x = ev.target.getBoundingClientRect().left - leaf.getBoundingClientRect().left;
+          const to = Math.max(0, Math.min(spreads - 1, Math.floor((x + 2) / step)));
           if (to !== spread) {
             spread = to;
             lay();
           }
         });
         let swipe = null;
-        content.addEventListener("pointerdown", (ev) => (swipe = ev.clientX));
-        content.addEventListener("pointerup", (ev) => {
-          if (swipe !== null && Math.abs(ev.clientX - swipe) > 50)
-            turn(ev.clientX < swipe ? 1 : -1);
+        content.addEventListener("pointerdown", (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest("input, textarea, button, a")) {
+            swipe = null;
+            return;
+          }
+          swipe = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+        });
+        content.addEventListener("pointercancel", () => {
           swipe = null;
+        });
+        content.addEventListener("pointerup", (ev) => {
+          if (!swipe || ev.pointerId !== swipe.id) return;
+          const dx = ev.clientX - swipe.x;
+          const dy = ev.clientY - swipe.y;
+          swipe = null;
+          const sel = window.getSelection ? window.getSelection().toString() : "";
+          if (sel) return;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            turn(dx < 0 ? 1 : -1);
+          }
         });
         if (window.ResizeObserver) {
           const ro = new ResizeObserver(lay);
@@ -2596,19 +2983,28 @@
         if (document.fonts) document.fonts.ready.then(lay);
         const render = (which) => {
           if (!content) return;
+          window.clearTimeout(pendingProjectTimer);
+          pendingProjectTimer = 0;
           content.innerHTML = `<div class="leaf">${journalTabHTML(which)}</div>`;
+          content.setAttribute("aria-labelledby", `journal-tab-${which}`);
           spread = 0;
           lay();
-          $$(".journal-tab", card).forEach((btn) => {
+          tabBtns.forEach((btn) => {
             const active = btn.dataset.journalTab === which;
             btn.classList.toggle("active", active);
             btn.setAttribute("aria-selected", String(active));
           });
+          bindPassphraseForm(content, updateSub);
           $$("[data-project-open]", content).forEach((btn) => {
             btn.addEventListener("click", () => {
               const id = btn.dataset.projectOpen;
+              const journalOpener = lastFocus;
               closeModal();
-              setTimeout(() => openProject(id), 220);
+              window.clearTimeout(pendingProjectTimer);
+              pendingProjectTimer = window.setTimeout(() => {
+                pendingProjectTimer = 0;
+                if (!modalOpen && !endingOpen) openProject(id, journalOpener);
+              }, 220);
             });
           });
           $$("[data-archive-read]", content).forEach((btn) => {
@@ -2626,18 +3022,25 @@
               if (!opening) return;
               sfx("paper");
               markArchiveRead(btn.dataset.archiveRead);
+              cardEl.classList.add("is-read");
+              if (!$(".archive-read-badge", cardEl)) {
+                const yr = $(".archive-year", cardEl);
+                if (yr) {
+                  const badge = document.createElement("span");
+                  badge.className = "archive-read-badge";
+                  badge.textContent = "read";
+                  yr.append(" · ", badge);
+                }
+              }
               const countEl = content.querySelector(".archive-read-count");
               if (countEl) countEl.textContent = String(filesRead());
               const complete = content.querySelector(".archive-complete");
               if (complete && state.memories.includes("archivist")) complete.hidden = false;
-              const sub = $(".journal-sub", card);
-              if (sub) {
-                sub.textContent = `${state.memories.length} of ${C.memories.length} memories · ${state.clues.length} of ${Object.keys(C.clues).length} clues`;
-              }
+              updateSub();
             });
           });
         };
-        $$(".journal-tab", card).forEach((btn) => {
+        tabBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
             sfx("page");
             render(btn.dataset.journalTab);
@@ -2668,7 +3071,7 @@
     if (which === "memories") {
       return `
         <div class="memory-progress">
-          <span style="width:${(state.memories.length / C.memories.length) * 100}%"></span>
+          <span style="width:${Math.min(100, (state.memories.length / C.memories.length) * 100)}%"></span>
         </div>
         <div class="memory-grid">
           ${C.memories
@@ -2678,8 +3081,8 @@
                 m.secret ? "secret" : ""
               }">
                 <div class="memory-mark" aria-hidden="true">${found ? "✦" : "?"}</div>
-                <h3>${found ? m.title : m.secret ? "A folded secret" : "Unfound memory"}</h3>
-                <p>${found ? m.text : "Look closer. The room is not finished with you."}</p>
+                <h3>${found ? esc(m.title) : m.secret ? "A folded secret" : "Unfound memory"}</h3>
+                <p>${found ? esc(m.text) : "Look closer. The room is not finished with you."}</p>
               </article>`;
             })
             .join("")}
@@ -2690,34 +3093,36 @@
       return `
         <p class="journal-note archive-read-line">Files opened: <span class="archive-read-count">${filesRead()}</span> of ${C.archive.length}</p>
         ${C.archive
-          .map(
-            (a) => `
-            <article class="archive-card">
-              <p class="archive-year">${a.period}</p>
-              <h3>${a.title}</h3>
-              <p class="archive-issuer">${a.issuer}</p>
-              <p class="archive-note">${a.note}</p>
-              <button type="button" class="archive-read" data-archive-read="${a.id}" aria-expanded="false" aria-controls="archive-detail-${a.id}" aria-label="Read the back of ${a.title}">read the back →</button>
-              <ul class="archive-detail" id="archive-detail-${a.id}" hidden>${a.points.map((x) => `<li>${x}</li>`).join("")}</ul>
-            </article>`,
-          )
+          .map((a) => {
+            const read = state.viewedArchive.includes(a.id);
+            return `
+            <article class="archive-card${read ? " is-read" : ""}">
+              <p class="archive-year">${esc(a.period)}${read ? ' · <span class="archive-read-badge">read</span>' : ""}</p>
+              <h3>${esc(a.title)}</h3>
+              <p class="archive-issuer">${esc(a.issuer)}</p>
+              <p class="archive-note">${esc(a.note)}</p>
+              <button type="button" class="archive-read" data-archive-read="${esc(a.id)}" aria-expanded="false" aria-controls="archive-detail-${esc(a.id)}" aria-label="Read the back of ${esc(a.title)}${read ? " (already read)" : ""}">read the back →</button>
+              <ul class="archive-detail" id="archive-detail-${esc(a.id)}" hidden>${a.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </article>`;
+          })
           .join("")}
         <p class="journal-note archive-complete" ${filesRead() >= C.archive.length ? "" : "hidden"}>Every file has been opened. The archive remembers its keeper.</p>
       `;
     }
     if (which === "about") {
+      const tinyWorlds = C.skills.find((s) => s.group === "Tiny worlds");
       return `
         <div class="about-grid">
           <div class="about-main">
-            <p class="modal-kicker">${C.profile.title}</p>
-            <h3>${C.profile.name}</h3>
-            <p class="modal-text">${C.profile.bio}</p>
-            <blockquote class="modal-whisper">“${C.profile.quote}”</blockquote>
-            <p class="journal-note">${C.profile.location} · ${C.profile.degree} · CGPA ${C.profile.cgpa}</p>
+            <p class="modal-kicker">${esc(C.profile.title)}</p>
+            <h3>${esc(C.profile.name)}</h3>
+            <p class="modal-text">${esc(C.profile.bio)}</p>
+            <blockquote class="modal-whisper">“${esc(C.profile.quote)}”</blockquote>
+            <p class="journal-note">${esc(C.profile.location)} · ${esc(C.profile.degree)} · CGPA ${esc(C.profile.cgpa)}</p>
             <div class="tag-row">${C.profile.links
               .map(
                 (l) =>
-                  `<a class="tag tag-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`,
+                  `<a class="tag tag-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`,
               )
               .join("")}</div>
             <h3 class="journal-section-title">Every project is a door</h3>
@@ -2725,15 +3130,13 @@
               ${C.projects
                 .map(
                   (p) =>
-                    `<button type="button" class="project-index-item" data-project-open="${p.id}"><strong>${p.name}</strong><span>${p.subtitle}</span></button>`,
+                    `<button type="button" class="project-index-item" data-project-open="${esc(p.id)}"><strong>${esc(p.name)}</strong><span>${esc(p.subtitle)}</span></button>`,
                 )
                 .join("")}
             </div>
             <h3 class="journal-section-title">Clubs</h3>
-            <ul class="journal-list">${C.clubs.map((c) => `<li>${c}</li>`).join("")}</ul>
-            <p class="journal-note">Outside the archive: ${C.skills
-              .find((s) => s.group === "Tiny worlds")
-              .items.join(", ")}.</p>
+            <ul class="journal-list">${C.clubs.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
+            ${tinyWorlds ? `<p class="journal-note">Outside the archive: ${esc(tinyWorlds.items.join(", "))}.</p>` : ""}
           </div>
         </div>
       `;
@@ -2747,8 +3150,8 @@
                 (id) => `
                 <article class="clue-card">
                   <span class="clue-mark" aria-hidden="true">✎</span>
-                  <h3>${C.clues[id].title}</h3>
-                  ${C.clues[id].html || `<p>${C.clues[id].text}</p>`}
+                  <h3>${esc(C.clues[id].title)}</h3>
+                  ${C.clues[id].html || `<p>${esc(C.clues[id].text)}</p>`}
                 </article>`,
               )
               .join("")}</div>`
@@ -2758,12 +3161,13 @@
       <div class="rune-row">
         ${RUNE_IDS.map((id) => {
           const rune = C.runes.find((r) => r.id === id);
-          return `<span class="rune-slot ${state.solved[id] ? "found" : ""}" title="${
-            state.solved[id] ? rune?.name || "rune" : "unfound"
-          }">${state.solved[id] ? "ᚱ" : "·"}</span>`;
+          return `<span class="rune-slot ${state.solved[id] ? "found" : ""}" title="${esc(
+            state.solved[id] ? rune?.name || "rune" : "unfound",
+          )}">${state.solved[id] ? "ᚱ" : "·"}</span>`;
         }).join("")}
       </div>
       <p class="journal-note">Some clues are not written down. They are overheard.</p>
+      ${passphraseBoxHTML()}
     `;
   }
 
@@ -2812,14 +3216,20 @@
         <article class="sheet" tabindex="0">
           <p class="sheet-kicker">Notes for the next operator</p>
           <h2>Keep the lamp lit</h2>
-          <ul>${C.help.map((h) => `<li>${h}</li>`).join("")}</ul>
+          <ul>${C.help.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
           <p class="sheet-sub">“There is no point of being afraid of something. You either can solve it or can't.”</p>
+          ${passphraseBoxHTML()}
           <button class="sheet-link" type="button" id="help-hint">I am stuck. Think out loud.</button>
         </article>`,
       onMount(card) {
+        bindPassphraseForm(card);
         $("#help-hint", card).addEventListener("click", () => {
           closeModal();
-          window.setTimeout(() => say([contextualHint()]), 350);
+          window.clearTimeout(helpHintTimer);
+          helpHintTimer = window.setTimeout(() => {
+            helpHintTimer = 0;
+            if (!modalOpen && !endingOpen) say([contextualHint()]);
+          }, 350);
         });
       },
     });
@@ -2848,8 +3258,17 @@
 
   function openModal({ html, className = "", label = "Archive", wide = false, onMount, from }) {
     if (!modalRoot) return;
+    endObserve();
+    if (window.Room && typeof window.Room.stopVideo === "function") window.Room.stopVideo();
+    window.clearTimeout(pendingProjectTimer);
+    pendingProjectTimer = 0;
+    window.clearTimeout(helpHintTimer);
+    helpHintTimer = 0;
+    window.clearTimeout(chairTimer);
+    chairTimer = 0;
     if (modalOpen) closeModal(true);
     window.clearTimeout(modalTimer);
+    modalTimer = 0;
     sayQueue = [];
     nextLine();
     pushIn(from);
@@ -2860,7 +3279,7 @@
     syncBackgroundInert();
     modalRoot.innerHTML = `
       <div class="modal-backdrop">
-        <article class="modal-card ${className} ${wide ? "modal-wide" : ""}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${label}">
+        <article class="modal-card ${className} ${wide ? "modal-wide" : ""}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(label)}">
           <button class="modal-close" type="button" aria-label="Step back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19L2 5h20z"/></svg></button>
           <div class="modal-body">${html}</div>
         </article>
@@ -2915,6 +3334,7 @@
     const sheet = $(".sheet", card);
     if (!sheet) return;
     const fit = () => {
+      if (!card.isConnected || !sheet.isConnected) return;
       let size = 1;
       sheet.style.setProperty("--hand", size);
       while (sheet.scrollHeight > sheet.clientHeight + 1 && size > 0.6) {
@@ -2934,10 +3354,14 @@
   function pauseMemoryToasts() {
     if (!memoryShowing) return;
     window.clearTimeout(memoryTimer);
+    memoryTimer = 0;
+    window.clearTimeout(memoryFadeTimer);
+    memoryFadeTimer = 0;
     memoryToast.classList.remove("show");
     memoryToast.hidden = true;
     const title = memoryToastTitle.textContent;
-    if (title) memoryQueue.unshift(title);
+    if (!memoryFadingOut && title) memoryQueue.unshift(title);
+    memoryFadingOut = false;
     memoryShowing = false;
     memoryPaused = true;
   }
@@ -2949,7 +3373,15 @@
   }
 
   function closeModal(immediate = false) {
-    if (!modalOpen) return;
+    window.clearTimeout(modalTimer);
+    modalTimer = 0;
+    if (!modalOpen) {
+      if (immediate && modalRoot) {
+        modalRoot.hidden = true;
+        modalRoot.innerHTML = "";
+      }
+      return;
+    }
     modalOpen = false;
     clearModalResources();
     modalRoot.classList.remove("open");
@@ -2959,12 +3391,13 @@
     // Nobody is watching the room from inside a close-up.
     if (started && window.Room) placeChair(window.Room.getState());
     const finish = () => {
+      modalTimer = 0;
       modalRoot.hidden = true;
       modalRoot.innerHTML = "";
     };
     if (immediate || reduced) finish();
     else modalTimer = window.setTimeout(finish, 380);
-    if (lastFocus && typeof lastFocus.focus === "function") {
+    if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === "function") {
       try {
         lastFocus.focus({ preventScroll: true });
       } catch {
@@ -2976,8 +3409,39 @@
 
   /* ---------------------------------------------------------------- ending */
 
+  function onEndingTab(ev) {
+    if (!endingOpen || ev.key !== "Tab") return;
+    const focusables = $$(
+      'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])',
+      endingEl,
+    ).filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!endingEl.contains(document.activeElement)) {
+      ev.preventDefault();
+      first.focus({ preventScroll: true });
+    } else if (ev.shiftKey && document.activeElement === first) {
+      ev.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      ev.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  }
+
   function startEnding() {
     if (endingOpen) return;
+    window.clearTimeout(endingHideTimer);
+    endingHideTimer = 0;
+    window.clearTimeout(pendingProjectTimer);
+    pendingProjectTimer = 0;
+    window.clearTimeout(helpHintTimer);
+    helpHintTimer = 0;
+    window.clearTimeout(chairTimer);
+    chairTimer = 0;
+    endObserve();
+    if (window.Room && typeof window.Room.stopVideo === "function") window.Room.stopVideo();
     endingOpen = true;
     closeModal(true);
     pauseMemoryToasts();
@@ -2995,22 +3459,22 @@
           </svg>
         </div>
         <div class="ending-lines">
-          ${e.lines.map((line) => `<p class="ending-line">${line}</p>`).join("")}
+          ${e.lines.map((line) => `<p class="ending-line">${esc(line)}</p>`).join("")}
         </div>
         <div class="ending-message" hidden>
           <p class="ending-kicker">a shiny cube · night broadcast</p>
-          <h2>${e.title}</h2>
-          <p class="ending-body">${e.message}</p>
-          <p class="ending-after">${e.afterword}</p>
+          <h2>${esc(e.title)}</h2>
+          <p class="ending-body">${esc(e.message)}</p>
+          <p class="ending-after">${esc(e.afterword)}</p>
           <div class="ending-links">
             ${C.profile.links
               .map(
                 (l) =>
-                  `<a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`,
+                  `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`,
               )
               .join("")}
           </div>
-          <p class="ending-secret">${e.secret}</p>
+          <p class="ending-secret">${esc(e.secret)}</p>
           <div class="ending-actions">
             <button class="btn" type="button" id="ending-stay">Stay in the room</button>
             <button class="btn ghost" type="button" id="ending-again">Let go</button>
@@ -3019,6 +3483,7 @@
       </div>
     `;
     endingEl.hidden = false;
+    endingEl.addEventListener("keydown", onEndingTab);
     requestAnimationFrame(() => endingEl.classList.add("show"));
     sfx("ending");
     endingTimers.forEach((t) => window.clearTimeout(t));
@@ -3042,7 +3507,12 @@
         $$(".ending-line", endingEl).forEach((line) => line.classList.add("show"));
         showMessage();
         skip.remove();
+        const stay = $("#ending-stay", endingEl);
+        if (stay) stay.focus({ preventScroll: true });
       });
+      skip.focus({ preventScroll: true });
+    } else {
+      endingEl.focus({ preventScroll: true });
     }
 
     if (reduced) {
@@ -3071,12 +3541,16 @@
 
   function closeEnding() {
     endingOpen = false;
+    endingEl.removeEventListener("keydown", onEndingTab);
     endingTimers.forEach((t) => window.clearTimeout(t));
     endingTimers = [];
     endingEl.classList.remove("show");
     document.body.classList.remove("ending-open");
     syncBackgroundInert();
-    window.setTimeout(() => {
+    window.clearTimeout(endingHideTimer);
+    endingHideTimer = window.setTimeout(() => {
+      endingHideTimer = 0;
+      if (endingOpen) return;
       endingEl.hidden = true;
       endingEl.innerHTML = "";
     }, 500);
@@ -3185,17 +3659,20 @@
 
   function checkTypedWord() {
     const word = typed.toLowerCase();
+    let msg = null;
     if (word.endsWith("cube")) {
       typed = "";
       sfx("whisper");
-      hint("The cube hears its name. Somewhere, a face turns toward you.", 4800);
+      msg = "The cube hears its name. Somewhere, a face turns toward you.";
+      hint(msg, 4800);
     } else if (word.endsWith("static")) {
       typed = "";
       unlockClue("static");
       sfx("whisper");
       roomView.classList.add("ripple");
       setTimeout(() => roomView.classList.remove("ripple"), 1400);
-      hint("Dead air. Every moth on the wall turns to face you.", 4800);
+      msg = "Dead air. Every moth on the wall turns to face you.";
+      hint(msg, 4800);
     } else if (word.endsWith("remember")) {
       typed = "";
       if (state.endingSeen) {
@@ -3207,19 +3684,28 @@
           sfx("chime");
           roomView.classList.add("room-shift");
           setTimeout(() => roomView.classList.remove("room-shift"), 1600);
-          hint("Some rooms only open when someone remembers them. The archive stays open.", 7000);
+          msg = "Some rooms only open when someone remembers them. The archive stays open.";
+          hint(msg, 7000);
         } else {
-          hint("You remembered. The room did not forget.");
+          msg = "You remembered. The room did not forget.";
+          hint(msg);
         }
       } else {
-        hint("The room has not remembered yet.");
+        msg = "The room has not remembered yet.";
+        hint(msg);
       }
     } else if (word.endsWith("prakyath")) {
       typed = "";
       sfx("success");
-      hint("The archive knows your name. It always did.");
+      msg = "The archive knows your name. It always did.";
+      hint(msg);
     }
     if (typed.length > 32) typed = typed.slice(-32);
+    if (endingOpen && msg) {
+      const secretEl = $(".ending-secret", endingEl);
+      if (secretEl) secretEl.textContent = msg;
+    }
+    return msg;
   }
 
   /* ---------------------------------------------------------- ambient events */
@@ -3243,9 +3729,9 @@
             setTimeout(() => shadow.remove(), 4200);
           } else if (roll < 0.82) {
             sfx("knock");
-          } else {
+          } else if (!sayQueue.length && !memoryShowing) {
             const line = C.whispers[Math.floor(Math.random() * C.whispers.length)];
-            hint(line, 3600);
+            murmur(line);
           }
         }
         scheduleAmbient();
@@ -3286,38 +3772,52 @@
 
   function onRoomChange(ev) {
     endObserve();
-    // A thought belongs to the room it was had in.
-    const here = ev.detail ? `${ev.detail.type}${ev.detail.wall}` : "";
+    window.clearTimeout(chairTimer);
+    chairTimer = 0;
+    while (roomHintTimers.length) window.clearTimeout(roomHintTimers.pop());
+    // A thought belongs to the room (and zoom focus) it was had in.
+    const d = ev.detail;
+    const focusKey = d && d.focused ? `:${d.focused.kind}${d.focused.i}` : "";
+    const here = d ? `${d.type}${d.wall}${focusKey}` : "";
     if (here !== lastRoomKey && started) say([]);
     lastRoomKey = here;
-    placeChair(ev.detail);
-    updateLayers(ev.detail);
-    updateLocation(ev.detail);
+    placeChair(d);
+    updateLayers(d);
+    updateLocation(d);
     refreshHotspotStates();
-    const detail = ev.detail;
     if (
-      detail &&
-      detail.type === "wall" &&
+      d &&
+      d.type === "wall" &&
       state.visitedWalls.length >= 4 &&
       !state.memories.includes("wanderer")
     ) {
       grantMemory("wanderer");
       unlockClue("wanderer");
-      setTimeout(() => hint("Four walls. The room is a loop, and you closed it."), 900);
+      roomHintTimers.push(
+        window.setTimeout(() => {
+          if (!modalOpen && !endingOpen) {
+            hint("Four walls. The room is a loop, and you closed it.");
+          }
+        }, 900),
+      );
     }
-    if (detail && detail.focused && detail.focused.kind === "art") {
-      if (!state.viewedArt.includes(detail.focused.i)) {
-        state.viewedArt.push(detail.focused.i);
+    if (d && d.focused && d.focused.kind === "art") {
+      const galleryIds = getGalleryIds();
+      const artId = galleryIds[d.focused.i];
+      if (artId && !state.viewedArt.includes(artId)) {
+        state.viewedArt.push(artId);
         saveState();
-        const total =
-          window.Room && window.Room.getGalleryCount ? window.Room.getGalleryCount() : 9;
+        const total = galleryIds.length;
         if (state.viewedArt.length >= total && !state.memories.includes("collector")) {
           grantMemory("collector");
           unlockClue("gallery");
           sfx("chime");
-          setTimeout(
-            () => hint("Every piece has been seen. The frames are lighter than they were."),
-            700,
+          roomHintTimers.push(
+            window.setTimeout(() => {
+              if (!modalOpen && !endingOpen) {
+                hint("Every piece has been seen. The frames are lighter than they were.");
+              }
+            }, 700),
           );
         }
       }
@@ -3341,7 +3841,7 @@
     // Fetch the close-ups quietly so the first push-in never shows a blank frame.
     window.setTimeout(() => {
       const names = ["frame", "shelf", "radio", "poster", "drawer", "clock", "mirror", "safe"];
-      names.push("letter", "gramophone", "chest", "books", "paper", "book", "cloth");
+      names.push("letter", "gramophone", "chest", "books", "paper", "book");
       for (const name of names) new Image().src = `${ART}close-${name}.webp${VER}`;
       const loose = [
         "picture",
@@ -3371,7 +3871,7 @@
       true,
     );
     window.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && observing) endObserve();
+      if (ev.key === "Escape" && observing && !modalOpen && !endingOpen) endObserve();
     });
     scheduleAmbient();
 
@@ -3421,18 +3921,17 @@
     }
   }
 
-  window.addEventListener("intro:complete", () => {
-    setTimeout(start, 900);
-  });
+  window.addEventListener("intro:complete", start, { once: true });
 
   window.addEventListener("room:change", onRoomChange);
 
   window.addEventListener("keydown", (ev) => {
     if (!started || document.body.classList.contains("needs-rotate")) return;
+    if (typeof ev.key !== "string") return;
 
     // Letters belong to the room. Left alone, some browsers answer them by
     // opening a find-in-page bar. Space stays free so it can press buttons.
-    const field = ev.target.closest && ev.target.closest("input, textarea");
+    const field = ev.target && ev.target.closest && ev.target.closest("input, textarea");
     if (
       !field &&
       ev.key.length === 1 &&
@@ -3445,7 +3944,22 @@
     }
 
     if (endingOpen) {
-      if (ev.key === "Escape") closeEnding();
+      if (ev.key === "Escape") {
+        closeEnding();
+        return;
+      }
+      // Allow typing REMEMBER (and other whispers) on the ending screen.
+      if (
+        !field &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey &&
+        ev.key.length === 1 &&
+        /[a-zA-Z]/.test(ev.key)
+      ) {
+        typed = (typed + ev.key.toLowerCase()).slice(-32);
+        checkTypedWord();
+      }
       return;
     }
 
@@ -3457,7 +3971,7 @@
     }
 
     if (modalOpen) {
-      if (ev.key === " " && sayQueue.length && ev.target.tagName !== "BUTTON") {
+      if (ev.key === " " && sayQueue.length && ev.target.tagName !== "BUTTON" && !field) {
         ev.preventDefault();
         nextLine();
       } else if (ev.key === "Escape") {
@@ -3474,7 +3988,7 @@
     // Single-letter shortcuts must not eat letters that are part of a secret
     // word (e.g. the two m's in "remember" or the h in "prakyath").
     const typingSecret = isTypingSecretWord(typed);
-    if (!typingSecret) {
+    if (!typingSecret && !ev.repeat) {
       if (ev.key === "j" || ev.key === "J") {
         ev.preventDefault();
         typed = "";

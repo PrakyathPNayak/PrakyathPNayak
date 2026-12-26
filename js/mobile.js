@@ -18,16 +18,58 @@
   const fsToggle = document.getElementById("fs-toggle");
 
   const coarse = window.matchMedia("(pointer: coarse)");
+  const hoverNone = window.matchMedia("(hover: none)");
   const portraitMql = window.matchMedia("(orientation: portrait)");
   const MOBILE_UA = /Mobi|Android|iPhone|iPad|iPod|Mobile/i;
 
+  // Shared coordinated inert / aria-hidden lock manager so rotate-gate and
+  // modals/ending never clobber each other's state.
+  const lockReasons = new WeakMap();
+  const OverlayLock = {
+    set(reason, ids, blocked) {
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        let reasons = lockReasons.get(el);
+        if (!reasons) {
+          reasons = new Set();
+          lockReasons.set(el, reasons);
+        }
+        const wasBlocked = reasons.size > 0;
+        if (blocked) reasons.add(reason);
+        else reasons.delete(reason);
+        const nowBlocked = reasons.size > 0;
+        if (!wasBlocked && nowBlocked) {
+          el.dataset.lockPrevAria = el.hasAttribute("aria-hidden")
+            ? el.getAttribute("aria-hidden")
+            : "__none__";
+          if ("inert" in el) el.inert = true;
+          el.setAttribute("aria-hidden", "true");
+        } else if (wasBlocked && !nowBlocked) {
+          if ("inert" in el) el.inert = false;
+          if ("lockPrevAria" in el.dataset) {
+            const prev = el.dataset.lockPrevAria;
+            if (prev === "__none__") el.removeAttribute("aria-hidden");
+            else el.setAttribute("aria-hidden", prev);
+            delete el.dataset.lockPrevAria;
+          }
+        }
+      }
+    },
+    isBlocked() {
+      return (
+        document.body.classList.contains("needs-rotate") ||
+        document.body.classList.contains("ui-modal") ||
+        document.body.classList.contains("ending-open")
+      );
+    },
+  };
+  window.OverlayLock = OverlayLock;
+
   function isTouchDevice() {
-    return (
-      (coarse && coarse.matches) ||
-      MOBILE_UA.test(navigator.userAgent || "") ||
-      "ontouchstart" in window ||
-      navigator.maxTouchPoints > 0
-    );
+    if (MOBILE_UA.test(navigator.userAgent || "")) return true;
+    // Exclude touchscreen laptops (pointer: fine / hover: hover) from phone gating.
+    return !!(coarse && coarse.matches && hoverNone && hoverNone.matches);
   }
 
   function isPortrait() {
@@ -50,27 +92,7 @@
   const ROTATE_BG_IDS = ["intro", "app", "hud", "ending"];
 
   function setRotateBgBlocked(blocked) {
-    for (const id of ROTATE_BG_IDS) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      if (blocked) {
-        if ("inert" in el) el.inert = true;
-        if (!("rotateAriaHidden" in el.dataset)) {
-          el.dataset.rotateAriaHidden = el.hasAttribute("aria-hidden")
-            ? el.getAttribute("aria-hidden")
-            : "__none__";
-        }
-        el.setAttribute("aria-hidden", "true");
-      } else {
-        if ("inert" in el) el.inert = false;
-        if ("rotateAriaHidden" in el.dataset) {
-          const prev = el.dataset.rotateAriaHidden;
-          if (prev === "__none__") el.removeAttribute("aria-hidden");
-          else el.setAttribute("aria-hidden", prev);
-          delete el.dataset.rotateAriaHidden;
-        }
-      }
-    }
+    OverlayLock.set("rotate", ROTATE_BG_IDS, blocked);
   }
 
   function updateRotateGate() {
@@ -92,6 +114,7 @@
         focusBeforeRotate = active;
       }
       setRotateBgBlocked(true);
+      window.dispatchEvent(new CustomEvent("rotate:change", { detail: { blocked: true } }));
       const target = overlayBtn || overlay;
       if (target && typeof target.focus === "function") {
         try {
@@ -103,12 +126,14 @@
     } else if (!blocked && lastRotateBlocked) {
       lastRotateBlocked = false;
       setRotateBgBlocked(false);
+      window.dispatchEvent(new CustomEvent("rotate:change", { detail: { blocked: false } }));
       const prev = focusBeforeRotate;
       focusBeforeRotate = null;
       if (
         prev &&
         prev.isConnected &&
         !prev.closest("[hidden]") &&
+        !prev.closest("[inert]") &&
         typeof prev.focus === "function"
       ) {
         try {
@@ -230,10 +255,21 @@
   // await before dismissing the intro, or the gesture scope is lost.
   // Deduped: intro.js calls this synchronously AND `intro:complete` fires in
   // the same gesture, so a repeat within the window is a no-op.
+  function supportsFullscreen() {
+    const el = document.documentElement;
+    return !!(
+      el &&
+      (el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.mozRequestFullScreen ||
+        el.msRequestFullscreen)
+    );
+  }
+
   let lastEnterAt = 0;
   function enterImmersive() {
     const now = Date.now();
-    if (now - lastEnterAt < 1000) return;
+    if (now - lastEnterAt < 250) return;
     lastEnterAt = now;
     if (!isFullscreen()) {
       requestFullscreen(document.documentElement)
@@ -256,9 +292,8 @@
 
   function updateFsToggle() {
     if (!fsToggle) return;
-    // Touch devices have no F key (room.js fullscreen shortcut), so offer
-    // an on-screen button once the rotate gate is cleared.
-    fsToggle.hidden = !isTouchDevice();
+    // Hide on desktop and on browsers without fullscreen API (e.g. iPhone Safari).
+    fsToggle.hidden = !isTouchDevice() || !supportsFullscreen();
     fsToggle.setAttribute("aria-label", isFullscreen() ? "Exit fullscreen" : "Enter fullscreen");
   }
 
@@ -312,22 +347,41 @@
     let startX = 0;
     let startY = 0;
     let tracking = false;
+    let touchId = null;
 
     roomView.addEventListener(
       "touchstart",
       (ev) => {
-        if (ev.touches.length !== 1) {
+        if (ev.touches.length !== 1 || OverlayLock.isBlocked()) {
           tracking = false;
+          touchId = null;
           return;
         }
         const t = ev.target;
-        if (t && t.closest && t.closest("button, a, iframe, .art-toast, .fs-toggle")) {
+        if (
+          t &&
+          t.closest &&
+          t.closest(
+            "button, a, iframe, input, textarea, select, .art-toast, .fs-toggle, .modal-root, .hint-toast, [data-no-swipe]",
+          )
+        ) {
           tracking = false;
+          touchId = null;
           return;
         }
-        startX = ev.touches[0].clientX;
-        startY = ev.touches[0].clientY;
+        const touch = ev.touches[0];
+        touchId = touch.identifier;
+        startX = touch.clientX;
+        startY = touch.clientY;
         tracking = true;
+      },
+      { passive: true },
+    );
+    roomView.addEventListener(
+      "touchcancel",
+      () => {
+        tracking = false;
+        touchId = null;
       },
       { passive: true },
     );
@@ -335,9 +389,17 @@
       "touchend",
       (ev) => {
         if (!tracking) return;
-        tracking = false;
-        const touch = ev.changedTouches[0];
+        let touch = null;
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          if (ev.changedTouches[i].identifier === touchId) {
+            touch = ev.changedTouches[i];
+            break;
+          }
+        }
         if (!touch) return;
+        tracking = false;
+        touchId = null;
+        if (OverlayLock.isBlocked()) return;
         const dx = touch.clientX - startX;
         const dy = touch.clientY - startY;
         const ax = Math.abs(dx);
@@ -366,8 +428,14 @@
   });
   window.addEventListener("orientationchange", () => {
     // innerWidth/Height settle a frame after the event on some browsers.
-    requestAnimationFrame(updateRotateGate);
-    window.setTimeout(updateRotateGate, 120);
+    requestAnimationFrame(() => {
+      updateRotateGate();
+      updateFsToggle();
+    });
+    window.setTimeout(() => {
+      updateRotateGate();
+      updateFsToggle();
+    }, 120);
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", updateRotateGate);
@@ -380,6 +448,8 @@
   }
   document.addEventListener("fullscreenchange", updateFsToggle);
   document.addEventListener("webkitfullscreenchange", updateFsToggle);
+  document.addEventListener("mozfullscreenchange", updateFsToggle);
+  document.addEventListener("MSFullscreenChange", updateFsToggle);
 
   updateRotateGate();
   updateFsToggle();
@@ -388,6 +458,7 @@
     enterImmersive,
     toggleFullscreen,
     isFullscreen,
+    supportsFullscreen,
     isPortrait,
     isTouchDevice,
     needsRotate,

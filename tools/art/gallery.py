@@ -1,4 +1,8 @@
-from ink import *
+import math
+try:
+    from .ink import L, R, Scene, damask, room, vine
+except ImportError:
+    from ink import L, R, Scene, damask, room, vine
 
 
 def build():
@@ -23,7 +27,7 @@ def build():
             s.path(f"M{x} 882Q{mx:.0f} {my:.0f} {ex:.0f} {ey+14:.0f}", sw=2, st="#83a866", op=.6)
         s.solid(f"M{x-34} 880H{x+34}L{x+26} 896Q{x+52} 924 {x+26} 962H{x-26}Q{x-52} 924 {x-26} 896Z", "#b07f30", (x-48, 880, 96, 82), sw=5.5)
         s.path(f"M{x-40} 918H{x+40}M{x-40} 930H{x+40}", sw=2.6)
-    s.path("M1805 86v0M1805 104v40M1787 113l18 11 18-11M1787 135l18-11 18 11", sw=3.6, st="#e7c48c", op=.34)
+    s.path("M1805 104v40M1787 113l18 11 18-11M1787 135l18-11 18 11", sw=3.6, st="#e7c48c", op=.34)
     s.dark([(400, 330, 560, .85), (960, 330, 560, .9), (1505, 330, 560, .85), (960, 930, 700, .4), (400, 760, 420, .4), (1505, 760, 420, .4)], .76, '#07040c')
     for x in (400, 960, 1505):
         s.glow(x, 92, 250, "#ff9a4a", .5, 300); s.glow(x, 330, 420, "#ff7a3a", .17, 380)

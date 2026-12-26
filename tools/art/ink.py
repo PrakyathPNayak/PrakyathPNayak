@@ -1,5 +1,8 @@
 """Small ink-and-lamplight drawing kit. Scenes are SVG, rendered to WebP by Chromium."""
-import math, random, re, xml.dom.minidom
+import math
+import random
+import xml.dom.minidom
+from xml.sax.saxutils import escape
 
 INK = "#15110f"
 
@@ -104,8 +107,8 @@ class Scene:
         s.defs.append(f'<mask id="m{m}" maskUnits="userSpaceOnUse" x="0" y="0" width="{s.w}" height="{s.h}"><rect width="{s.w}" height="{s.h}" fill="#fff"/>{holes}</mask>')
         s.top.append(f'<rect width="{s.w}" height="{s.h}" fill="{col}" opacity="{amb}" mask="url(#m{m})"/>')
 
-    def text(s, x, y, t, size, col=INK, font="IM Fell English", anchor="middle", e=""):
-        s.raw(f'<text x="{x}" y="{y}" font-family="{font}, serif" font-size="{size}" text-anchor="{anchor}" fill="{col}" {e}>{t}</text>')
+    def text(s, x, y, t, size, col=INK, font="IM Fell DW Pica", anchor="middle", e=""):
+        s.raw(f'<text x="{x}" y="{y}" font-family="{font}, serif" font-size="{size}" text-anchor="{anchor}" fill="{col}" {e}>{escape(str(t))}</text>')
 
     def svg(s, grime=.3):
         base = f'''<filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="2" seed="4" result="a"/><feDisplacementMap in="SourceGraphic" in2="a" scale="9" xChannelSelector="R" yChannelSelector="G" result="b"/><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="9" result="c"/><feDisplacementMap in="b" in2="c" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
@@ -177,11 +180,11 @@ L, R, T, F = 88, 1832, 44, 884
 
 def room(s, wall, motif=None, dado=None, dado_y=690, floor="#7c2f24", beam="#4a2f20"):
     side = dk(wall, .42)
-    s.raw(f'<rect width="1920" height="1080" fill="{wall}"/>')
+    s.raw(f'<rect x="-24" y="-24" width="1968" height="1128" fill="{wall}"/>')
     if motif: s.raw(motif)
     if dado:
-        s.raw(f'<rect x="0" y="{dado_y}" width="1920" height="{F-dado_y}" fill="{dado}"/>')
-        s.raw(f'<rect x="0" y="{dado_y+60}" width="1920" height="{F-dado_y-60}" fill="url(#hatch)" opacity=".14"/>')
+        s.raw(f'<rect x="-24" y="{dado_y}" width="1968" height="{F-dado_y}" fill="{dado}"/>')
+        s.raw(f'<rect x="-24" y="{dado_y+60}" width="1968" height="{F-dado_y-60}" fill="url(#hatch)" opacity=".14"/>')
         s.rect(L, dado_y-9, R-L, 16, lt(dado, .25), sw=4, hatch=False, side="b")
     # skirting
     s.rect(L, F-38, R-L, 40, dk(dado or wall, .35), sw=4, side="b")

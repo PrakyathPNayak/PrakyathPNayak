@@ -9,7 +9,7 @@
     "start": "serve .",
     "serve": "serve .",
     "check": "for f in js/*.js; do node --check \"$f\" || exit 1; done",
-    "test": "node --test tests/codes.test.js",
+    "test": "node --test \"tests/*.test.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -18,6 +18,6 @@
     "serve": "^14.2.3"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }

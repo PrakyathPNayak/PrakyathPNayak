@@ -1,0 +1,4 @@
+# Dependencies for tools/art/render.py (also requires ImageMagick and: python3 -m playwright install chromium)
+playwright>=1.40,<2
+# Optional: used for post-processing/optimizing raster images in images/
+Pillow>=10.0,<13

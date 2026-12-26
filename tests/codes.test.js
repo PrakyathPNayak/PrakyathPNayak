@@ -91,3 +91,42 @@ test("cipher: the typewriter line decrypts back to the answer", () => {
 test("order: the radio's words are exactly the four things to count", () => {
   assert.deepEqual(ANSWERS.order, ["DOORS", "JARS", "FRAMES", "LANTERNS"]);
 });
+
+test("braille: SVG cell viewBox encloses every dot without clipping or float noise", () => {
+  const svg = C.brailleCellSVG("123456");
+  const vb = svg.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
+  assert.ok(vb, "SVG has viewBox");
+  const [, w, h] = vb.map(Number);
+  const circles = [...svg.matchAll(/cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)];
+  assert.equal(circles.length, 6);
+  for (const [, cxStr, cyStr, rStr] of circles) {
+    assert.ok(!cxStr.includes("0000"), `clean cx: ${cxStr}`);
+    assert.ok(!cyStr.includes("0000"), `clean cy: ${cyStr}`);
+    const [cx, cy, r] = [Number(cxStr), Number(cyStr), Number(rStr)];
+    assert.ok(cx - r >= 0 && cx + r <= w, `dot x=${cx} r=${r} within width ${w}`);
+    assert.ok(cy - r >= 0 && cy + r <= h, `dot y=${cy} r=${r} within height ${h}`);
+  }
+});
+
+test("morse: unknown characters and extra whitespace never emit undefined", () => {
+  const encoded = C.encodeMorse("  SOS!  123  OK? ");
+  assert.equal(encoded, "... --- ... / --- -.-");
+  assert.ok(!encoded.includes("undefined"));
+});
+
+test("morse: missingFromCard has unique valid letters omitted from morseCardHTML", () => {
+  const unique = new Set(ANSWERS.missingFromCard);
+  assert.equal(unique.size, ANSWERS.missingFromCard.length);
+  const html = C.morseCardHTML(ANSWERS.missingFromCard);
+  for (const ch of Object.keys(MORSE)) {
+    const present = html.includes(`<b>${ch.toUpperCase()}</b>`);
+    assert.equal(present, !unique.has(ch), `card presence for ${ch}`);
+  }
+});
+
+test("decoders and vigenere handle invalid or mixed-case input cleanly", () => {
+  assert.equal(C.decodeBraille("999"), null);
+  assert.equal(C.decodeMorseLetter("........"), null);
+  const enc = C.vigenere("Hello, World! 1986", "Lamp");
+  assert.equal(C.vigenere(enc, "LAMP", -1), "HELLOWORLD");
+});

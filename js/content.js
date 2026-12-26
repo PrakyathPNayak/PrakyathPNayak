@@ -162,7 +162,7 @@
       {
         id: "skaas",
         title: "Software Engineering Intern",
-        issuer: "SKaaS (Skill as a Service), Bangalore",
+        issuer: "SKaaS (Skill as a Service), Bengaluru",
         period: "June 2026 to July 2026",
         note: "A pipeline for data that did not want to agree.",
         points: [
@@ -173,7 +173,7 @@
       {
         id: "pes-ta",
         title: "Teaching Assistant, Python and Systems Programming",
-        issuer: "PES University, Bangalore",
+        issuer: "PES University, Bengaluru",
         period: "Sept 2025 to Dec 2025",
         note: "Other people's bugs, patiently.",
         points: [
@@ -184,7 +184,7 @@
       {
         id: "cie-intern",
         title: "Software Engineering Intern",
-        issuer: "Center for Innovation and Entrepreneurship (CIE), Bangalore",
+        issuer: "Center for Innovation and Entrepreneurship (CIE), Bengaluru",
         period: "June 2025 to July 2025",
         note: "The summer VRDistributed came alive.",
         points: [
@@ -196,7 +196,7 @@
       {
         id: "pes-degree",
         title: "B.Tech in Computer Science",
-        issuer: "PES University, Bangalore",
+        issuer: "PES University, Bengaluru",
         period: "Aug 2023 to June 2027",
         note: "CGPA 9.04.",
         points: [
@@ -399,7 +399,7 @@
       },
       archivist: {
         title: "The keeper of files",
-        text: "Ten documents, every back read. The folder is lighter than its contents.",
+        text: "Five documents, every back read. The folder is lighter than its contents.",
       },
     },
 

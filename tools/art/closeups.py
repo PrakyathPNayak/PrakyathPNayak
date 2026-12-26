@@ -1,9 +1,13 @@
 """Full-frame close-ups, plus the loose objects that move or can be picked up."""
-from ink import *
+import math
+try:
+    from .ink import INK, Scene, dk, lt, moth, rosette, screw, sprig, vine
+except ImportError:
+    from ink import INK, Scene, dk, lt, moth, rosette, screw, sprig, vine
 
 
 def wall(s, col="#34594f", line="#16312f", eye="#8fae8c"):
-    s.raw(f'<rect width="1920" height="1080" fill="{col}"/>')
+    s.raw(f'<rect x="-24" y="-24" width="1968" height="1128" fill="{col}"/>')
     o = '<g opacity=".7">'
     for j in range(-1, 4):
         for i in range(-1, 6):
@@ -13,14 +17,14 @@ def wall(s, col="#34594f", line="#16312f", eye="#8fae8c"):
 
 
 def brick(s):
-    r = s.r; s.raw('<rect width="1920" height="1080" fill="#4a2c20"/>')
+    r = s.r; s.raw('<rect x="-24" y="-24" width="1968" height="1128" fill="#4a2c20"/>')
     for j in range(8):
         for i in range(-1, 7):
             s.rect(i*330+(j % 2)*165+6, j*146+6, 316, 132, r.choice(["#6d4030", "#744636", "#63392b", "#7c4a37"]), 5, sw=5, shade=.12, light=False)
 
 
 def desk(s, col="#5b3724"):
-    s.raw(f'<rect width="1920" height="1080" fill="{col}"/>')
+    s.raw(f'<rect x="-24" y="-24" width="1968" height="1128" fill="{col}"/>')
     for i in range(6):
         s.rect(-10, i*186-8, 1940, 186, s.r.choice([col, lt(col, .05), dk(col, .1)]), 0, sw=4, grain="h", side="b", shade=.05, hatch=False, light=False)
 
@@ -92,10 +96,15 @@ def poster():
     s = Scene(seed=6); brick(s); s.cast(470, 40, 980, 1000, 22, 30); s.rect(470, 40, 980, 1000, "#c9b582", 4, sw=8, hatch=False, shade=.03)
     s.rect(508, 76, 904, 928, "#b9a36e", 2, sw=4, hatch=False, shade=.02, light=False)
     s.text(960, 180, "HOW MANY?", 88, font="Limelight"); vine(s, 560, 220, 800, 11, 66, "#7c3128")
-    d = [("M-60 120V-70Q0-130 60-70V120ZM30 20h4", ""), ("M-84-70H84V90H-84ZM-56-42H56V62H-56ZM0-118L-40-70M0-118L40-70", ""), ("M-50-96H50V-66H-50ZM-58-56Q-58-66-44-66H44Q58-66 58-56V96Q58 116 40 116H-40Q-58 116-58 96ZM-32 0H32V56H-32Z", ""), ("M0-124V-96M-60-56L0-96L60-56ZM-44-56H44V80H-44ZM-60 80H60V106H-60ZM0 50Q-28 20 0-30Q28 20 0 50Z", "")]
-    for i, (p, _) in enumerate(d):
+    d = [
+        "M-60 120V-70Q0-130 60-70V120ZM30 20h4",
+        "M-84-70H84V90H-84ZM-56-42H56V62H-56ZM0-118L-40-70M0-118L40-70",
+        "M-50-96H50V-66H-50ZM-58-56Q-58-66-44-66H44Q58-66 58-56V96Q58 116 40 116H-40Q-58 116-58 96ZM-32 0H32V56H-32Z",
+        "M0-124V-96M-60-56L0-96L60-56ZM-44-56H44V80H-44ZM-60 80H60V106H-60ZM0 50Q-28 20 0-30Q28 20 0 50Z",
+    ]
+    for i, p in enumerate(d):
         x = 630+i*220; s.raw(f'<g transform="translate({x} 450)">'); s.path(p, "#d8c594", 8); s.raw("</g>"); s.rect(x-46, 620, 92, 92, "#d8c594", 2, sw=7, hatch=False, light=False, shade=.02)
-    s.text(960, 780, "right numbers, wrong order.", 46, "#3a2c3c", e='font-style="italic" transform="rotate(-2 960 820)"'); s.text(960, 842, "ask the radio.", 46, "#3a2c3c", e='font-style="italic" transform="rotate(-2 960 886)"')
+    s.text(960, 780, "right numbers, wrong order.", 46, "#3a2c3c", e='font-style="italic" transform="rotate(-2 960 780)"'); s.text(960, 842, "ask the radio.", 46, "#3a2c3c", e='font-style="italic" transform="rotate(-2 960 842)"')
     for a, b in ((496, 64), (1424, 64)): s.ell(a, b, 12, 12, "#a3352b", sw=4)
     return mood(s, warm="#ff5a3a", amb=.66)
 
@@ -211,14 +220,14 @@ def chestlid():
 
 
 def books():
-    s = Scene(seed=21); s.raw('<rect width="1920" height="1080" fill="#1c1218"/>'); s.rect(-10, -10, 1940, 130, "#7a4c30", 0, sw=10, grain="h", side="b"); s.rect(-10, 900, 1940, 190, "#7a4c30", 0, sw=10, grain="h", side="b")
+    s = Scene(seed=21); s.raw('<rect x="-24" y="-24" width="1968" height="1128" fill="#1c1218"/>'); s.rect(-10, -10, 1940, 130, "#7a4c30", 0, sw=10, grain="h", side="b"); s.rect(-10, 900, 1940, 190, "#7a4c30", 0, sw=10, grain="h", side="b")
     vine(s, 0, 60, 1920, 14, 80); vine(s, 0, 990, 1920, 14, 80); s.rect(-10, 100, 130, 820, "#5d3a26", 0, sw=9, grain="v"); s.rect(1800, 100, 130, 820, "#5d3a26", 0, sw=9, grain="v"); return mood(s, 700, 560, amb=.6)
 
 
 def spine(col, k):
     s = Scene(230, 700, 30+k); s.rect(8, 8, 214, 684, col, 12, sw=9, grain="v")
     for y in (60, 110, 560, 610): s.rect(8, y, 214, 18, "#c4963f", 0, sw=5, hatch=False)
-    rosette(s, 115, 645, 22); s.raw(moth(115, 590, .0001, "#000", "#000")); return s
+    rosette(s, 115, 645, 22); return s
 
 
 def paper():
@@ -234,11 +243,6 @@ def book():
         for k in (14, 7, 0): s.rect(x-(k if sd == "l" else -k), 70+k, 800, 940, "#d9caa0" if k else "#e0d2a8", 6, sw=5, hatch=False, shade=.02)
     s.raw('<path d="M880 70h160v940h-160z" fill="#3a2418" opacity=".16" filter="url(#soft)"/>'); s.path("M960 70V1010", sw=6)
     return mood(s, 900, 460, amb=.58, r=1200)
-
-
-def cloth():
-    s = Scene(seed=24); s.raw('<rect width="1920" height="1080" fill="#3d1418"/>'); o = "".join(moth(160+i*260+(j % 2)*130, 120+j*210, 1.25, "#250a0f", "#7c3a34") for j in range(6) for i in range(8)); s.raw(o)
-    s.ell(960, 500, 420, 330, "#2a0d12", sw=6, hatch=False, light=False, shade=.04); s.path("M576 500a384 298 0 1 0 768 0a384 298 0 1 0 -768 0", sw=5, st="#b98a35", e='stroke-dasharray="2 18"'); return mood(s, 960, 480, r=860)
 
 
 # ---------------------------------------------------------------- objects
@@ -273,7 +277,7 @@ def reel(which):
     return s
 
 
-SCENES = {"close-"+f.__name__: f for f in (frame, shelf, radio, poster, drawer, clock, mirror, safe, letter, gramophone, chest, books, paper, book, cloth)}
+SCENES = {"close-"+f.__name__: f for f in (frame, shelf, radio, poster, drawer, clock, mirror, safe, letter, gramophone, chest, books, paper, book)}
 OBJECTS = {"it-"+f.__name__: f for f in (picture, drawerfront, reflection, safedoor, handle, record, arm, chestlid, matchbox, key, photo, fuse)}
 for i, (c, l) in enumerate((("#4c7a78", "#b98a35"), ("#a8752e", "#6b6f6c"), ("#5d7a4c", "#8c3b30"), ("#51405c", "#b98a35"))): OBJECTS[f"it-jar{i}"] = lambda c=c, l=l, i=i: jar(c, l, i)
 for i, c in enumerate(("#7c3128", "#2f5a63", "#4c6b45", "#8a6a2c", "#5c3a56", "#26384c")): OBJECTS[f"it-book{i}"] = lambda c=c, i=i: spine(c, i)
