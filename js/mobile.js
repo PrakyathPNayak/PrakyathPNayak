@@ -39,23 +39,116 @@
     return window.innerHeight > window.innerWidth;
   }
 
-  // Gate only mobile-sized viewports: phones/tablets in portrait get the
-  // rotate screen, desktop portrait keeps working (monitors can't rotate).
+  // Gate only touch devices in portrait: phones/tablets in portrait get the
+  // rotate screen, narrow desktop windows keep working (monitors can't rotate).
   function needsRotate() {
-    if (!isPortrait()) return false;
-    if (isTouchDevice()) return true;
-    return window.innerWidth < 820;
+    return isPortrait() && isTouchDevice();
+  }
+
+  let lastRotateBlocked = false;
+  let focusBeforeRotate = null;
+  const ROTATE_BG_IDS = ["intro", "app", "hud", "ending"];
+
+  function setRotateBgBlocked(blocked) {
+    for (const id of ROTATE_BG_IDS) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      if (blocked) {
+        if ("inert" in el) el.inert = true;
+        if (!("rotateAriaHidden" in el.dataset)) {
+          el.dataset.rotateAriaHidden = el.hasAttribute("aria-hidden")
+            ? el.getAttribute("aria-hidden")
+            : "__none__";
+        }
+        el.setAttribute("aria-hidden", "true");
+      } else {
+        if ("inert" in el) el.inert = false;
+        if ("rotateAriaHidden" in el.dataset) {
+          const prev = el.dataset.rotateAriaHidden;
+          if (prev === "__none__") el.removeAttribute("aria-hidden");
+          else el.setAttribute("aria-hidden", prev);
+          delete el.dataset.rotateAriaHidden;
+        }
+      }
+    }
   }
 
   function updateRotateGate() {
     const blocked = needsRotate();
     document.body.classList.toggle("needs-rotate", blocked);
     if (overlay) {
-      if (blocked) overlay.removeAttribute("hidden");
-      else overlay.setAttribute("hidden", "");
+      if (blocked) {
+        overlay.removeAttribute("hidden");
+        overlay.setAttribute("aria-hidden", "false");
+      } else {
+        overlay.setAttribute("hidden", "");
+        overlay.setAttribute("aria-hidden", "true");
+      }
+    }
+    if (blocked && !lastRotateBlocked) {
+      lastRotateBlocked = true;
+      const active = document.activeElement;
+      if (active && (!overlay || !overlay.contains(active))) {
+        focusBeforeRotate = active;
+      }
+      setRotateBgBlocked(true);
+      const target = overlayBtn || overlay;
+      if (target && typeof target.focus === "function") {
+        try {
+          target.focus({ preventScroll: true });
+        } catch {
+          /* focus may fail before layout settles */
+        }
+      }
+    } else if (!blocked && lastRotateBlocked) {
+      lastRotateBlocked = false;
+      setRotateBgBlocked(false);
+      const prev = focusBeforeRotate;
+      focusBeforeRotate = null;
+      if (
+        prev &&
+        prev.isConnected &&
+        !prev.closest("[hidden]") &&
+        typeof prev.focus === "function"
+      ) {
+        try {
+          prev.focus({ preventScroll: true });
+        } catch {
+          /* ignore */
+        }
+      }
     }
     return blocked;
   }
+
+  document.addEventListener(
+    "keydown",
+    (ev) => {
+      if (!lastRotateBlocked || !overlay || ev.key !== "Tab") return;
+      const focusables = [
+        ...overlay.querySelectorAll(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => el.offsetParent !== null);
+      if (!focusables.length) {
+        ev.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!overlay.contains(document.activeElement)) {
+        ev.preventDefault();
+        first.focus({ preventScroll: true });
+      } else if (ev.shiftKey && document.activeElement === first) {
+        ev.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    },
+    true,
+  );
 
   // ---- fullscreen with vendor fallbacks (mirrors room.js) ----
   function isFullscreen() {

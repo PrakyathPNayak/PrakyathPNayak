@@ -2,12 +2,14 @@
   "name": "prakyath-portfolio",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Personal portfolio: film-style intro into a navigable room. Zero runtime dependencies.",
   "type": "commonjs",
   "scripts": {
     "start": "serve .",
     "serve": "serve .",
     "check": "for f in js/*.js; do node --check \"$f\" || exit 1; done",
+    "test": "node --test tests/codes.test.js",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

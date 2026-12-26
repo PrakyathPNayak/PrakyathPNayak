@@ -19,12 +19,17 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="The Four Walls" />
+    <meta property="og:url" content="https://prakyathpnayak.github.io/PrakyathPNayak/" />
+    <link rel="canonical" href="https://prakyathpnayak.github.io/PrakyathPNayak/" />
     <meta property="og:title" content="The Four Walls · Prakyath P Nayak" />
     <meta
       property="og:description"
       content="A memory hunt through systems, robotics, graphics and distributed computing. Four walls, one room, and an archive that remembers."
     />
-    <meta property="og:image" content="images/og-cover.jpg" />
+    <meta
+      property="og:image"
+      content="https://prakyathpnayak.github.io/PrakyathPNayak/images/og-cover.jpg"
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
@@ -37,7 +42,10 @@
       name="twitter:description"
       content="A memory hunt through systems, robotics, graphics and distributed computing. Four walls, one room, and an archive that remembers."
     />
-    <meta name="twitter:image" content="images/og-cover.jpg" />
+    <meta
+      name="twitter:image"
+      content="https://prakyathpnayak.github.io/PrakyathPNayak/images/og-cover.jpg"
+    />
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,17 +54,20 @@
       href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica:ital@0;1&family=Special+Elite&family=VT323&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/intro.css?v=20261217-1" />
-    <link rel="stylesheet" href="css/room.css?v=20261217-1" />
-    <link rel="stylesheet" href="css/mystery.css?v=20261217-1" />
-    <link rel="stylesheet" href="css/ink.css?v=20261217-1" />
-    <link rel="stylesheet" href="css/mobile.css?v=20261217-1" />
-    <link rel="stylesheet" href="css/puzzles.css?v=20261217-1" />
+    <link rel="stylesheet" href="css/intro.css?v=20261226-1" />
+    <link rel="stylesheet" href="css/room.css?v=20261226-1" />
+    <link rel="stylesheet" href="css/mystery.css?v=20261226-1" />
+    <link rel="stylesheet" href="css/ink.css?v=20261226-1" />
+    <link rel="stylesheet" href="css/mobile.css?v=20261226-1" />
+    <link rel="stylesheet" href="css/puzzles.css?v=20261226-1" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Person",
         "name": "Prakyath P Nayak",
+        "url": "https://prakyathpnayak.github.io/PrakyathPNayak/",
+        "image": "https://prakyathpnayak.github.io/PrakyathPNayak/images/og-cover.jpg",
+        "jobTitle": "Computer Science Student & Systems Engineer",
         "email": "mailto:prakyathnayakp@gmail.com",
         "description": "Systems, robotics, graphics and distributed computing. B.Tech Computer Science at PES University.",
         "alumniOf": {
@@ -82,20 +93,63 @@
   </head>
   <body>
     <noscript>
-      <div class="noscript-card">
+      <article class="noscript-card">
         <p class="noscript-kicker">The Four Walls · A Shiny Cube</p>
         <h1>Prakyath P Nayak</h1>
         <p>
-          Systems, robotics, graphics and distributed computing. The interactive room needs
-          JavaScript. The archive is still open below.
+          Systems, robotics, graphics and distributed computing. I build things close to the metal
+          and close to the picture: Rust engines for images and soft bodies, reinforcement learning
+          for a walking robot, and WebRTC systems for hands across distances. The interactive room
+          requires JavaScript, so this static archive summarizes the work below.
         </p>
-        <p>
+        <section aria-labelledby="noscript-projects">
+          <h2 id="noscript-projects">Selected Projects</h2>
+          <ul>
+            <li>
+              <a href="https://github.com/PrakyathPNayak/ambara">Ambara</a> — Node-based
+              non-destructive image processing engine (Rust, Tauri).
+            </li>
+            <li>
+              <a href="https://github.com/nikhilr612/xpbdrs">xpbdrs</a> — Extended Position Based
+              Dynamics soft-body simulation engine (Rust, XPBD, Rayon).
+            </li>
+            <li>
+              <strong>Cassie</strong> — Physics-based PPO reinforcement learning locomotion for the
+              Cassie bipedal robot (Python, MuJoCo, ROS2). Paper pending.
+            </li>
+            <li>
+              <a href="https://github.com/PrakyathPNayak/VR_WebApp">VRDistributed</a> — Low-latency
+              encrypted remote desktop for VR with hand tracking (C++, Go, WebRTC, Raylib, RSA-AES).
+            </li>
+            <li>
+              <a href="https://github.com/nikhilr612/aiyou">AiYou</a> — Open-source
+              retrieval-augmented generation platform (Next.js, TypeScript, LanceDB, RAG).
+            </li>
+            <li>
+              <a href="https://github.com/ProjectMalibulul/joduga">Joduga</a> — Work in progress.
+            </li>
+          </ul>
+        </section>
+        <section aria-labelledby="noscript-education">
+          <h2 id="noscript-education">Education</h2>
+          <ul>
+            <li>
+              <strong>B.Tech in Computer Science</strong>, PES University, Bengaluru (Aug 2023 –
+              June 2027) · CGPA 9.04 / 10.00
+            </li>
+            <li>
+              <strong>Higher Secondary (PU) in Science</strong>, KPS Hiriadka, Udupi (June 2021 –
+              June 2023) · 96.67%
+            </li>
+          </ul>
+        </section>
+        <nav aria-label="Contact links">
           <a href="https://github.com/PrakyathPNayak">GitHub</a> ·
           <a href="https://www.linkedin.com/in/prakyath-p-nayak/">LinkedIn</a> ·
           <a href="https://www.youtube.com/@ashinycube">YouTube</a> ·
           <a href="mailto:prakyathnayakp@gmail.com">Email</a>
-        </p>
-      </div>
+        </nav>
+      </article>
     </noscript>
     <!-- LANDSCAPE GATE: shown on mobile portrait viewports (see js/mobile.js).
          Covers intro + room so the viewer only ever sees the site in landscape. -->
@@ -149,7 +203,7 @@
       <section class="room-stage">
         <div id="room-view" class="room-view" role="region" aria-label="Room view: wall 1">
           <div id="room-scene" class="room-scene">
-            <img id="room-img" src="images/wall-doors.webp?v=20261217-1" alt="" draggable="false" />
+            <img id="room-img" src="images/wall-doors.webp?v=20261226-1" alt="" draggable="false" />
             <canvas
               id="atmosphere"
               class="atmosphere"
@@ -164,7 +218,7 @@
                 data-door="0"
                 aria-label="YouTube: A Shiny Cube"
               >
-                <img src="images/door-yt.webp?v=20261217-1" alt="" draggable="false" />
+                <img src="images/door-yt.webp?v=20261226-1" alt="" draggable="false" />
               </button>
               <button
                 class="door door-in"
@@ -172,7 +226,7 @@
                 data-door="1"
                 aria-label="LinkedIn: Prakyath P Nayak"
               >
-                <img src="images/door-linkedin.webp?v=20261217-1" alt="" draggable="false" />
+                <img src="images/door-linkedin.webp?v=20261226-1" alt="" draggable="false" />
               </button>
               <button
                 class="door door-gh"
@@ -180,7 +234,7 @@
                 data-door="2"
                 aria-label="GitHub: PrakyathPNayak"
               >
-                <img src="images/door-github.webp?v=20261217-1" alt="" draggable="false" />
+                <img src="images/door-github.webp?v=20261226-1" alt="" draggable="false" />
               </button>
             </div>
             <div id="art" class="art"></div>
@@ -381,13 +435,13 @@
     <div class="film-grain" aria-hidden="true"></div>
     <div class="film-flicker" aria-hidden="true"></div>
 
-    <script src="js/codes.js?v=20261217-1"></script>
-    <script src="js/content.js?v=20261217-1"></script>
-    <script src="js/audio.js?v=20261217-1"></script>
-    <script src="js/mobile.js?v=20261217-1"></script>
-    <script src="js/intro.js?v=20261217-1"></script>
-    <script src="js/room.js?v=20261217-1"></script>
-    <script src="js/atmosphere.js?v=20261217-1"></script>
-    <script src="js/mystery.js?v=20261217-1"></script>
+    <script src="js/codes.js?v=20261226-1"></script>
+    <script src="js/content.js?v=20261226-1"></script>
+    <script src="js/audio.js?v=20261226-1"></script>
+    <script src="js/mobile.js?v=20261226-1"></script>
+    <script src="js/intro.js?v=20261226-1"></script>
+    <script src="js/room.js?v=20261226-1"></script>
+    <script src="js/atmosphere.js?v=20261226-1"></script>
+    <script src="js/mystery.js?v=20261226-1"></script>
   </body>
 </html>

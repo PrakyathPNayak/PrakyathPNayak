@@ -73,6 +73,68 @@
   let observing = false;
   let observeTimer = 0;
   let transmitTimer = 0;
+  let chestPlayTimer = 0;
+  let safeDoorTimer = 0;
+  let mirrorMoveTimers = [];
+  let modalTimers = [];
+  let modalCleanups = [];
+  let audioGestureBound = false;
+  let hintTextEl = null;
+  let hintNextBtn = null;
+
+  const MODAL_BG_IDS = [
+    "hud",
+    "doors",
+    "art",
+    "workshop-layer",
+    "gallery-layer",
+    "study-layer",
+    "ceiling-layer",
+    "arrow-up",
+    "arrow-down",
+    "arrow-left",
+    "arrow-right",
+    "fs-toggle",
+  ];
+
+  function trackModalTimer(id) {
+    modalTimers.push(id);
+    return id;
+  }
+
+  function onModalCleanup(fn) {
+    modalCleanups.push(fn);
+  }
+
+  function clearModalResources() {
+    window.clearTimeout(transmitTimer);
+    transmitTimer = 0;
+    window.clearTimeout(chestPlayTimer);
+    chestPlayTimer = 0;
+    window.clearTimeout(safeDoorTimer);
+    safeDoorTimer = 0;
+    for (const id of mirrorMoveTimers.splice(0)) window.clearTimeout(id);
+    for (const id of modalTimers.splice(0)) window.clearTimeout(id);
+    for (const fn of modalCleanups.splice(0)) {
+      try {
+        fn();
+      } catch {
+        /* ignore cleanup errors */
+      }
+    }
+  }
+
+  function syncBackgroundInert() {
+    const blocked = modalOpen || endingOpen;
+    for (const id of MODAL_BG_IDS) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      if ("inert" in el) el.inert = blocked;
+      if (blocked) el.setAttribute("aria-hidden", "true");
+      else if (!el.classList.contains("mystery-layer")) el.removeAttribute("aria-hidden");
+    }
+    if (!blocked) updateLayers();
+  }
 
   function loadState() {
     try {
@@ -186,20 +248,45 @@
     return `polygon(${pts.join(",")})`;
   }
 
+  function ensureHintUI() {
+    if (!hintToast) return;
+    if (!hintTextEl) {
+      hintToast.innerHTML = "";
+      hintTextEl = document.createElement("span");
+      hintTextEl.className = "hint-text";
+      hintNextBtn = document.createElement("button");
+      hintNextBtn.type = "button";
+      hintNextBtn.className = "hint-next";
+      hintNextBtn.setAttribute("aria-label", "Next line");
+      hintNextBtn.textContent = "next ▸";
+      hintNextBtn.hidden = true;
+      hintNextBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        nextLine();
+      });
+      hintToast.appendChild(hintTextEl);
+      hintToast.appendChild(hintNextBtn);
+    }
+  }
+
   function nextLine() {
     window.clearTimeout(hintTimer);
     if (!hintToast) return;
+    ensureHintUI();
     const line = sayQueue.shift();
     if (!line) {
-      hintToast.classList.remove("show");
+      hintToast.classList.remove("show", "more");
+      hintNextBtn.hidden = true;
       return;
     }
     const text = typeof line === "string" ? line : line.text;
     hintToast.classList.remove("show");
     void hintToast.offsetWidth;
-    hintToast.textContent = text;
+    hintTextEl.textContent = text;
     hintToast.style.clipPath = roughBox();
-    hintToast.classList.toggle("more", sayQueue.length > 0);
+    const hasMore = sayQueue.length > 0;
+    hintToast.classList.toggle("more", hasMore);
+    hintNextBtn.hidden = !hasMore;
     hintToast.classList.add("show");
     hintTimer = window.setTimeout(nextLine, Math.max(3000, 1500 + text.length * 62));
   }
@@ -212,8 +299,10 @@
   // Wait for whatever is being said to finish first.
   function murmur(line) {
     if (hintToast && hintToast.classList.contains("show")) {
+      ensureHintUI();
       sayQueue.push(line);
       hintToast.classList.add("more");
+      hintNextBtn.hidden = false;
     } else say([line]);
   }
 
@@ -297,7 +386,6 @@
 
   function toggleSound() {
     if (!window.CubeAudio) return;
-    window.CubeAudio.init();
     const muted = window.CubeAudio.toggleMute();
     updateSoundUI();
     if (!muted) {
@@ -575,7 +663,7 @@
     // It never moves while it is being watched: only between one look and the next.
     chairEl.classList.toggle("here", here);
     if (!here) return;
-    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261217-1`;
+    const src = `images/${spot.sitter ? "chair-sitter" : "chair"}.webp?v=20261226-1`;
     if (chairEl.getAttribute("src") !== src) chairEl.src = src;
     chairEl.style.left = `${spot.left}%`;
     chairEl.style.bottom = `${spot.bottom}%`;
@@ -605,7 +693,7 @@
 
     const dark = document.createElement("img");
     dark.className = "study-dark";
-    dark.src = "images/wall-study-dark.webp?v=20261217-1";
+    dark.src = "images/wall-study-dark.webp?v=20261226-1";
     dark.alt = "";
     dark.draggable = false;
     scene.insertBefore(dark, $("#atmosphere"));
@@ -1014,7 +1102,7 @@
    * No windows. The camera pushes in on the thing itself, and the thing is
    * worked by hand. Positions are in the art's 1920x1080 space. */
   const ART = "images/";
-  const VER = "?v=20261217-1";
+  const VER = "?v=20261226-1";
   const ITEM_ART = {
     matchbox: "matchbox",
     "brass-key": "key",
@@ -1040,7 +1128,9 @@
       html: `<div class="stage" style="background-image:url(${ART}close-${name}.webp${VER})">${stage}</div>`,
       onMount,
     });
-    if (lines.length) window.setTimeout(() => modalOpen && say(lines), reduced ? 0 : 620);
+    if (lines.length) {
+      trackModalTimer(window.setTimeout(() => modalOpen && say(lines), reduced ? 0 : 620));
+    }
   }
 
   // Send a picture of an object from one place to another.
@@ -1193,7 +1283,7 @@
           <p>${project.description}</p>
           <ul>${project.highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
           <p class="sheet-stack">${project.stack.join(" · ")}</p>
-          <a class="sheet-link" href="${C.profile.links[0].url}" target="_blank" rel="noopener noreferrer">See it on GitHub ↗</a>
+          ${project.repoUrl ? `<a class="sheet-link" href="${project.repoUrl}" target="_blank" rel="noopener noreferrer">See it on GitHub ↗</a>` : ""}
         </article>`,
       lines: [project.whisper],
     });
@@ -1342,23 +1432,41 @@
         telegraph.addEventListener("pointerleave", release);
         card.addEventListener("keydown", (ev) => {
           if (!card.isConnected) return;
+          const isInteractiveTarget =
+            ev.target &&
+            ev.target.closest &&
+            ev.target.closest("button, a, input") &&
+            !ev.target.closest(".telegraph");
           if (ev.key === " ") {
+            if (isInteractiveTarget) return;
             ev.preventDefault();
+            ev.stopPropagation();
             if (!ev.repeat) press();
           } else if (ev.key === "Enter") {
+            if (isInteractiveTarget) return;
             ev.preventDefault();
+            ev.stopPropagation();
             commit();
           } else if (ev.key === "/") {
             ev.preventDefault();
+            ev.stopPropagation();
             word();
           } else if (ev.key === "Backspace") {
             ev.preventDefault();
+            ev.stopPropagation();
             erase();
           }
         });
         card.addEventListener("keyup", (ev) => {
           if (ev.key === " ") {
+            const isInteractiveTarget =
+              ev.target &&
+              ev.target.closest &&
+              ev.target.closest("button, a, input") &&
+              !ev.target.closest(".telegraph");
+            if (isInteractiveTarget) return;
             ev.preventDefault();
+            ev.stopPropagation();
             release();
           }
         });
@@ -1383,7 +1491,7 @@
             if (!card.isConnected) return;
             card.classList.add("on");
             sfx("lock");
-            window.setTimeout(() => card.isConnected && transmit(card), 500);
+            trackModalTimer(window.setTimeout(() => card.isConnected && transmit(card), 500));
           });
           say(["The fuse takes. Something in the radio begins to talk."]);
           refreshHotspotStates();
@@ -1443,8 +1551,46 @@
   // cells, and read left to right they spell the operator's word for a lamp.
   const JAR_PLACES = [150, 480, 810, 1140, 1470];
   const JAR_LETTERS = ["m", "p", "a", "l"];
-  let jarAt =
-    Array.isArray(state.jarAt) && state.jarAt.length === 4 ? state.jarAt.slice() : [0, 1, 2, 3];
+
+  function solvedJarAt() {
+    const out = [0, 0, 0, 0];
+    CODES.ANSWERS.jarWord
+      .toLowerCase()
+      .split("")
+      .forEach((ch, place) => {
+        const jarIdx = JAR_LETTERS.indexOf(ch);
+        if (jarIdx >= 0) out[jarIdx] = place;
+      });
+    return out;
+  }
+
+  function normalizeJarAt(raw) {
+    if (state.solved.jars && !state.solved.matchbox) return solvedJarAt();
+    if (!Array.isArray(raw) || raw.length !== JAR_LETTERS.length) return [0, 1, 2, 3];
+    const valid =
+      raw.every((p) => Number.isInteger(p) && p >= 0 && p < JAR_PLACES.length) &&
+      new Set(raw).size === raw.length;
+    if (valid) return raw.slice();
+    const used = new Set();
+    return raw.map((p) => {
+      const clamped = Number.isFinite(p)
+        ? Math.max(0, Math.min(JAR_PLACES.length - 1, Math.round(p)))
+        : 0;
+      if (!used.has(clamped)) {
+        used.add(clamped);
+        return clamped;
+      }
+      for (let k = 0; k < JAR_PLACES.length; k++) {
+        if (!used.has(k)) {
+          used.add(k);
+          return k;
+        }
+      }
+      return 0;
+    });
+  }
+
+  let jarAt = normalizeJarAt(state.jarAt);
 
   function jarsSpellWord() {
     const word = CODES.ANSWERS.jarWord.toLowerCase();
@@ -1460,6 +1606,16 @@
   }
 
   function openShelf() {
+    const normalized = normalizeJarAt(state.jarAt);
+    if (
+      state.solved.jars &&
+      !state.solved.matchbox &&
+      (!Array.isArray(state.jarAt) || state.jarAt.some((v, i) => v !== normalized[i]))
+    ) {
+      state.jarAt = normalized.slice();
+      saveState();
+    }
+    jarAt = normalized;
     closeup({
       scene: "shelf",
       from: "hs-shelf",
@@ -1478,6 +1634,11 @@
             el.style.left = `${(JAR_PLACES[jarAt[Number(el.dataset.jar)]] / 19.2).toFixed(2)}%`;
           });
         const move = (i, place) => {
+          // Once the word is spelled the shelf is left alone, and the empty place stays empty.
+          if (state.solved.jars) {
+            settle();
+            return;
+          }
           const from = jarAt[i];
           if (place === from || place < 0 || place >= JAR_PLACES.length) {
             settle();
@@ -1574,7 +1735,7 @@
     if (!stage || state.solved.matchbox || $(".pickable", stage)) return;
     stage.insertAdjacentHTML(
       "beforeend",
-      sprite("matchbox", 862, 596, 250, 184, "pickable", "Matchbox"),
+      sprite("matchbox", 1490, 596, 250, 184, "pickable", "Matchbox"),
     );
     const match = $(".pickable", stage);
     match.addEventListener("click", () => {
@@ -1621,10 +1782,12 @@
           if (state.solved.drawer) return;
           if (!hasItem("brass-key")) {
             sfx("error");
-            front.animate(
-              [{ transform: "none" }, { transform: "translateY(5px)" }, { transform: "none" }],
-              { duration: 160, iterations: 2 },
-            );
+            if (!reduced) {
+              front.animate(
+                [{ transform: "none" }, { transform: "translateY(5px)" }, { transform: "none" }],
+                { duration: 160, iterations: 2 },
+              );
+            }
             say(["Locked. A small brass keyhole, worn at the edges."]);
             return;
           }
@@ -1632,13 +1795,16 @@
           saveState();
           grantMemory("drawer");
           useItem("brass-key", front, () => {
+            if (!card.isConnected) return;
             sfx("lock");
-            window.setTimeout(() => {
-              sfx("drawer");
-              front.classList.add("open");
-              if (card.isConnected)
+            trackModalTimer(
+              window.setTimeout(() => {
+                if (!card.isConnected) return;
+                sfx("drawer");
+                front.classList.add("open");
                 say(["Half a tape reel. Broken on purpose, by somebody in a hurry."]);
-            }, 420);
+              }, 420),
+            );
           });
           refreshHotspotStates();
         });
@@ -1680,6 +1846,7 @@
         const dial = $(".dial-area", card);
         const hands = { h: $(".hand-hour", card), m: $(".hand-minute", card) };
         let settle = 0;
+        onModalCleanup(() => window.clearTimeout(settle));
         const draw = () => {
           hands.h.style.transform = `rotate(${(clockTime.h % 12) * 30 + clockTime.m * 0.5}deg)`;
           hands.m.style.transform = `rotate(${clockTime.m * 6}deg)`;
@@ -1718,7 +1885,7 @@
             sfx("chime");
             refreshHotspotStates();
             say(["One tick. Then nothing.", "In the mirror, something catches up with me."]);
-            window.setTimeout(() => card.isConnected && closeModal(), 2600);
+            trackModalTimer(window.setTimeout(() => card.isConnected && closeModal(), 2600));
           }, 650);
         };
         for (const which of ["h", "m"]) {
@@ -1802,14 +1969,23 @@
       onMount(card) {
         const late = $(".late", card);
         if (!reduced) {
-          card.addEventListener("pointermove", (ev) => {
+          const onPointerMove = (ev) => {
+            if (!card.isConnected) return;
             const r = card.getBoundingClientRect();
             const x = ((ev.clientX - r.left) / r.width - 0.5) * 22;
-            window.setTimeout(
-              () => (late.style.transform = `translateX(calc(-50% + ${x}%))`),
+            const tid = window.setTimeout(
+              () => {
+                mirrorMoveTimers = mirrorMoveTimers.filter((t) => t !== tid);
+                if (card.isConnected && late.isConnected) {
+                  late.style.transform = `translateX(calc(-50% + ${x}%))`;
+                }
+              },
               ready ? 0 : 520,
             );
-          });
+            mirrorMoveTimers.push(tid);
+          };
+          card.addEventListener("pointermove", onPointerMove);
+          onModalCleanup(() => card.removeEventListener("pointermove", onPointerMove));
         }
         const item = $(".pickable", card);
         if (item) {
@@ -1882,7 +2058,18 @@
             { passive: false },
           );
           w.addEventListener("keydown", (ev) => {
-            if (/^[0-9]$/.test(ev.key)) turn(Number(ev.key) - wheels[i]);
+            if (/^[0-9]$/.test(ev.key)) {
+              ev.preventDefault();
+              turn(Number(ev.key) - wheels[i]);
+            } else if (ev.key === "ArrowUp") {
+              ev.preventDefault();
+              ev.stopPropagation();
+              turn(1);
+            } else if (ev.key === "ArrowDown") {
+              ev.preventDefault();
+              ev.stopPropagation();
+              turn(-1);
+            }
           });
         });
         const grip = $(".safe-handle", card);
@@ -1891,10 +2078,12 @@
           if (wheels.join("") !== safeCode()) {
             keypadFails++;
             sfx("error");
-            grip.animate(
-              [{ transform: "none" }, { transform: "rotate(14deg)" }, { transform: "none" }],
-              { duration: 260 },
-            );
+            if (!reduced) {
+              grip.animate(
+                [{ transform: "none" }, { transform: "rotate(14deg)" }, { transform: "none" }],
+                { duration: 260 },
+              );
+            }
             say([
               keypadFails < 2
                 ? "It gives a little, then thinks better of it."
@@ -1911,10 +2100,13 @@
           sfx("lock");
           grip.classList.add("turned");
           refreshHotspotStates();
-          window.setTimeout(() => {
+          window.clearTimeout(safeDoorTimer);
+          safeDoorTimer = window.setTimeout(() => {
+            safeDoorTimer = 0;
+            if (!card.isConnected) return;
             sfx("door");
             door.classList.add("open");
-            if (card.isConnected) say(["The wall lets go of it.", "Behind me, wood creaks."]);
+            say(["The wall lets go of it.", "Behind me, wood creaks."]);
           }, 620);
         });
         const reel = $(".pickable", card);
@@ -1965,7 +2157,7 @@
           unlockClue("last-word");
           sfx("carriage");
           refreshHotspotStates();
-          window.setTimeout(() => addPhoto(card), 900);
+          trackModalTimer(window.setTimeout(() => addPhoto(card), 900));
           say(["The carriage goes back by itself.", "Something is caught in the roller."]);
         };
         const check = () => {
@@ -2006,6 +2198,7 @@
           }
         };
         window.addEventListener("keydown", onKey, true);
+        onModalCleanup(() => window.removeEventListener("keydown", onKey, true));
       },
     });
   }
@@ -2192,9 +2385,11 @@
               : ["Not a chest. A machine, in a chest.", "The red light says it is recording."],
           );
         });
-        window.setTimeout(
-          () => card.isConnected && !lid.classList.contains("open") && lid.click(),
-          reduced ? 0 : 900,
+        trackModalTimer(
+          window.setTimeout(
+            () => card.isConnected && !lid.classList.contains("open") && lid.click(),
+            reduced ? 0 : 900,
+          ),
         );
         const load = () => {
           if (state.solved.chest || card.classList.contains("loaded")) return;
@@ -2211,17 +2406,16 @@
           grantMemory("cube");
           useItem("shard-one", $(".spool-a", card), () => {});
           useItem("shard-two", $(".spool-a", card), () => {
+            if (!card.isConnected) return;
             card.classList.add("loaded");
             sfx("assemble");
             addItem("cube");
             refreshHotspotStates();
-            if (card.isConnected) {
-              say([
-                "The loose ends find each other before I can line them up.",
-                "Whoever is in the chair leans forward.",
-                "Play.",
-              ]);
-            }
+            say([
+              "The loose ends find each other before I can line them up.",
+              "Whoever is in the chair leans forward.",
+              "Play.",
+            ]);
           });
         };
         $(".spindle", card).addEventListener("click", load);
@@ -2230,10 +2424,18 @@
             load();
             return;
           }
+          if (card.classList.contains("playing")) return;
           sfx("motor");
           card.classList.add("playing");
           say(["It has been waiting since 1986 to see how this ends."]);
-          window.setTimeout(startEnding, reduced ? 300 : 3200);
+          window.clearTimeout(chestPlayTimer);
+          chestPlayTimer = window.setTimeout(
+            () => {
+              chestPlayTimer = 0;
+              if (card.isConnected) startEnding();
+            },
+            reduced ? 300 : 3200,
+          );
         });
       },
     });
@@ -2386,7 +2588,11 @@
             turn(ev.clientX < swipe ? 1 : -1);
           swipe = null;
         });
-        if (window.ResizeObserver) new ResizeObserver(lay).observe(content);
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(lay);
+          ro.observe(content);
+          onModalCleanup(() => ro.disconnect());
+        }
         if (document.fonts) document.fonts.ready.then(lay);
         const render = (which) => {
           if (!content) return;
@@ -2626,6 +2832,7 @@
     if (!el || reduced) return;
     const r = el.getBoundingClientRect();
     const v = roomView.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0 && v.width > 0 && v.height > 0)) return;
     const cx = r.left + r.width / 2 - v.left;
     const cy = r.top + r.height / 2 - v.top;
     scene.style.setProperty("--zx", `${v.width / 2 - cx}px`);
@@ -2650,6 +2857,7 @@
     modalOpen = true;
     pauseMemoryToasts();
     document.body.classList.add("ui-modal");
+    syncBackgroundInert();
     modalRoot.innerHTML = `
       <div class="modal-backdrop">
         <article class="modal-card ${className} ${wide ? "modal-wide" : ""}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${label}">
@@ -2716,7 +2924,11 @@
     };
     fit();
     if (document.fonts) document.fonts.ready.then(fit);
-    if (window.ResizeObserver) new ResizeObserver(fit).observe(card);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(fit);
+      ro.observe(card);
+      onModalCleanup(() => ro.disconnect());
+    }
   }
 
   function pauseMemoryToasts() {
@@ -2739,8 +2951,10 @@
   function closeModal(immediate = false) {
     if (!modalOpen) return;
     modalOpen = false;
+    clearModalResources();
     modalRoot.classList.remove("open");
     document.body.classList.remove("ui-modal");
+    syncBackgroundInert();
     pullBack();
     // Nobody is watching the room from inside a close-up.
     if (started && window.Room) placeChair(window.Room.getState());
@@ -2768,6 +2982,7 @@
     closeModal(true);
     pauseMemoryToasts();
     document.body.classList.add("ending-open");
+    syncBackgroundInert();
     const e = C.ending;
     endingEl.innerHTML = `
       <div class="ending-inner">
@@ -2856,8 +3071,11 @@
 
   function closeEnding() {
     endingOpen = false;
+    endingTimers.forEach((t) => window.clearTimeout(t));
+    endingTimers = [];
     endingEl.classList.remove("show");
     document.body.classList.remove("ending-open");
+    syncBackgroundInert();
     window.setTimeout(() => {
       endingEl.hidden = true;
       endingEl.innerHTML = "";
@@ -3140,7 +3358,6 @@
       ];
       for (const name of loose) new Image().src = `${ART}it-${name}.webp${VER}`;
     }, 1200);
-    if (window.CubeAudio) window.CubeAudio.init();
     initAudioGesture();
     // Looking at the picture on the easel stops when the visitor looks elsewhere.
     scene.addEventListener(
@@ -3173,13 +3390,35 @@
   }
 
   function initAudioGesture() {
-    const unlock = () => {
-      if (window.CubeAudio) window.CubeAudio.init();
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
+    if (audioGestureBound) return;
+    audioGestureBound = true;
+    const events = ["pointerdown", "touchend", "click", "keydown"];
+    const cleanup = () => {
+      for (const type of events) window.removeEventListener(type, unlock, true);
     };
-    window.addEventListener("pointerdown", unlock, { once: true });
-    window.addEventListener("keydown", unlock, { once: true });
+    const unlock = (ev) => {
+      if (!window.CubeAudio) return;
+      if (window.CubeAudio.isMuted()) return;
+      if (document.body.classList.contains("needs-rotate")) return;
+      if (ev.target && ev.target.closest && ev.target.closest("#sound-btn")) return;
+      if (
+        ev.type === "keydown" &&
+        typeof ev.key === "string" &&
+        ev.key.toLowerCase() === "m" &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey
+      ) {
+        return;
+      }
+      window.CubeAudio.init();
+      if (window.CubeAudio.isRunning && window.CubeAudio.isRunning()) {
+        cleanup();
+      }
+    };
+    for (const type of events) {
+      window.addEventListener(type, unlock, { capture: true, passive: true });
+    }
   }
 
   window.addEventListener("intro:complete", () => {
@@ -3189,7 +3428,7 @@
   window.addEventListener("room:change", onRoomChange);
 
   window.addEventListener("keydown", (ev) => {
-    if (!started) return;
+    if (!started || document.body.classList.contains("needs-rotate")) return;
 
     // Letters belong to the room. Left alone, some browsers answer them by
     // opening a find-in-page bar. Space stays free so it can press buttons.
@@ -3260,13 +3499,7 @@
     if (ev.key.length === 1 && /[a-zA-Z]/.test(ev.key)) checkTypedWord();
   });
 
-  document.addEventListener(
-    "pointerdown",
-    () => {
-      if (window.CubeAudio) window.CubeAudio.init();
-    },
-    { once: true },
-  );
+  initAudioGesture();
 
   $("#journal-btn")?.addEventListener("click", () => openJournal());
   soundBtn?.addEventListener("click", toggleSound);
@@ -3275,7 +3508,7 @@
   // Close-ups and monologue happen inside the picture, under the tape.
   roomView.appendChild(modalRoot);
   roomView.appendChild(hintToast);
-  hintToast.addEventListener("click", nextLine);
+  ensureHintUI();
 
   // Build the hotspot layers immediately so returning readers see the room
   // even if they replay the intro. HUD stays hidden until `intro:complete`.

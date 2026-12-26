@@ -14,6 +14,7 @@
 /* Rounded rectangle + thick black frame that melts into the page. */
 .room-view {
   position: relative;
+  width: min(97vw, calc((100vh - 28px) * 1.7778));
   width: min(97vw, calc((100dvh - 28px) * 1.7778));
   aspect-ratio: 16 / 9;
   border-radius: 34px;
@@ -355,7 +356,7 @@
   margin: 0.35rem 0 0;
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: clamp(11px, 1.2vw, 13px);
-  color: rgba(242, 232, 201, 0.6);
+  color: rgba(242, 232, 201, 0.8);
 }
 
 /* Side tag: black rectangle, white Comic Sans, top-right. Names the site
@@ -542,11 +543,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #room-img {
-    transition: none;
-  }
-
-  .room-scene {
+  #room-img,
+  .room-scene,
+  .door img,
+  .frame-housing,
+  .frame-mat,
+  .frame-mat img,
+  .frame-video .play-badge,
+  .frame-video .play-badge svg,
+  .art-toast,
+  .door-tag,
+  .arrow {
     transition: none;
   }
 

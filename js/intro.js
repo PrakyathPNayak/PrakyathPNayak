@@ -407,6 +407,9 @@
     // the rotate overlay, never dismiss the intro behind it.
     if (document.body.classList.contains("needs-rotate")) return;
     done = true;
+    window.removeEventListener("pointerdown", complete);
+    window.removeEventListener("touchstart", complete);
+    window.removeEventListener("keydown", complete);
     // Go immersive synchronously inside the dismiss gesture: awaiting here
     // would lose transient activation and the browser would reject.
     if (window.Mobile && typeof window.Mobile.enterImmersive === "function") {
@@ -423,6 +426,10 @@
     }
     window.setTimeout(() => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener("resize", resize);
+      }
       overlay.hidden = true;
       app.hidden = false;
       document.body.classList.remove("locked");

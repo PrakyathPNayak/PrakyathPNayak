@@ -26,38 +26,66 @@
   inset: 0;
   z-index: 999;
   display: grid;
-  place-content: center;
-  gap: 10px;
-  padding: 24px;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  padding: 36px 24px;
+  overflow-y: auto;
   background: #0a0a0c;
   color: #e6d8b8;
   font-family: "IM Fell DW Pica", Georgia, serif;
-  text-align: center;
+  text-align: left;
+}
+
+.noscript-card > * {
+  width: min(100%, 60ch);
 }
 
 .noscript-card h1 {
   margin: 0;
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-weight: 400;
-  color: var(--gold);
+  color: var(--gold-bright);
+  text-align: center;
+}
+
+.noscript-card h2 {
+  margin: 0.4rem 0 0.35rem;
+  font-family: "IM Fell DW Pica", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.15rem;
+  color: var(--gold-bright);
 }
 
 .noscript-card p {
-  max-width: 46ch;
-  margin: 0 auto;
-  line-height: 1.5;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.noscript-card ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+  line-height: 1.45;
+}
+
+.noscript-card nav {
+  text-align: center;
+  padding-top: 0.5rem;
 }
 
 .noscript-kicker {
   font-family: "IM Fell DW Pica", Georgia, serif;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(200, 169, 110, 0.65);
+  color: rgba(228, 201, 139, 0.88);
+  text-align: center;
 }
 
 .noscript-card a {
-  color: var(--gold);
+  color: var(--gold-bright);
 }
 
 /* ------------------------------------------------------------------ HUD */
@@ -136,7 +164,7 @@
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: clamp(8px, 0.8vw, 10px);
   letter-spacing: 0.16em;
-  color: rgba(230, 216, 184, 0.55);
+  color: rgba(230, 216, 184, 0.78);
   text-transform: uppercase;
 }
 
@@ -219,7 +247,7 @@
 }
 
 .hud-btn.muted {
-  color: rgba(230, 216, 184, 0.45);
+  color: rgba(230, 216, 184, 0.72);
 }
 
 .hud-btn.muted .icon-sound-on {
@@ -248,7 +276,7 @@
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(230, 216, 184, 0.45);
+  color: rgba(230, 216, 184, 0.72);
 }
 
 .location-name {
@@ -299,12 +327,16 @@
   font-size: 8px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: rgba(230, 216, 184, 0.42);
+  color: rgba(230, 216, 184, 0.75);
 }
 
 .inventory {
   display: flex;
   gap: 8px;
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 7px 9px;
   background: rgba(8, 8, 10, 0.68);
   border: 1px solid rgba(200, 169, 110, 0.22);
@@ -732,7 +764,7 @@
   font-size: clamp(5px, 0.45vw, 8px);
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(122, 57, 45, 0.72);
+  color: rgba(112, 46, 36, 0.88);
   white-space: nowrap;
 }
 
@@ -760,7 +792,7 @@
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: clamp(5px, 0.46vw, 8px);
   letter-spacing: 0.05em;
-  color: rgba(78, 58, 34, 0.75);
+  color: rgba(68, 48, 26, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1308,7 +1340,7 @@ body.lamp-lit .lamp-glow {
   font-size: 11px;
   line-height: 1.55;
   letter-spacing: 0.02em;
-  color: rgba(228, 201, 139, 0.72);
+  color: rgba(228, 201, 139, 0.85);
 }
 
 .modal-quote {
@@ -1422,7 +1454,7 @@ body.lamp-lit .lamp-glow {
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(230, 216, 184, 0.5);
+  color: rgba(230, 216, 184, 0.78);
 }
 
 .journal-cube {
@@ -1450,7 +1482,7 @@ body.lamp-lit .lamp-glow {
   border: 1px solid transparent;
   border-radius: 3px;
   background: transparent;
-  color: rgba(230, 216, 184, 0.55);
+  color: rgba(230, 216, 184, 0.78);
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -1509,7 +1541,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 10px;
   line-height: 1.6;
-  color: rgba(230, 216, 184, 0.4);
+  color: rgba(230, 216, 184, 0.72);
 }
 
 .journal-empty {
@@ -1537,7 +1569,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 9px;
   letter-spacing: 0.08em;
-  color: rgba(230, 216, 184, 0.32);
+  color: rgba(230, 216, 184, 0.72);
   text-transform: uppercase;
 }
 
@@ -1545,7 +1577,7 @@ body.lamp-lit .lamp-glow {
   padding: 0;
   border: none;
   background: none;
-  color: rgba(191, 111, 100, 0.7);
+  color: #df9488;
   font-family: inherit;
   font-size: inherit;
   letter-spacing: inherit;
@@ -1598,7 +1630,7 @@ body.lamp-lit .lamp-glow {
 }
 
 .memory-card.locked {
-  opacity: 0.55;
+  opacity: 0.78;
 }
 
 .memory-mark {
@@ -1625,7 +1657,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 12.5px;
   line-height: 1.45;
-  color: rgba(230, 216, 184, 0.62);
+  color: rgba(230, 216, 184, 0.8);
 }
 
 .clue-list {
@@ -1712,7 +1744,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: rgba(200, 169, 110, 0.6);
+  color: rgba(228, 201, 139, 0.85);
 }
 
 .archive-card h3 {
@@ -1728,7 +1760,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 9px;
   letter-spacing: 0.04em;
-  color: rgba(230, 216, 184, 0.42);
+  color: rgba(230, 216, 184, 0.75);
 }
 
 .archive-note {
@@ -1736,7 +1768,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 12.5px;
   line-height: 1.45;
-  color: rgba(230, 216, 184, 0.62);
+  color: rgba(230, 216, 184, 0.8);
 }
 
 .archive-read-line {
@@ -1752,7 +1784,7 @@ body.lamp-lit .lamp-glow {
   font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(200, 169, 110, 0.62);
+  color: rgba(228, 201, 139, 0.85);
   cursor: pointer;
 }
 
@@ -1774,7 +1806,7 @@ body.lamp-lit .lamp-glow {
   font-size: 12px;
   line-height: 1.5;
   font-style: italic;
-  color: rgba(230, 216, 184, 0.56);
+  color: rgba(230, 216, 184, 0.78);
 }
 
 .archive-complete {
@@ -1810,7 +1842,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 9px;
   letter-spacing: 0.12em;
-  color: rgba(200, 169, 110, 0.62);
+  color: rgba(228, 201, 139, 0.85);
   text-transform: uppercase;
 }
 
@@ -1825,7 +1857,7 @@ body.lamp-lit .lamp-glow {
   margin: 0;
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 10px;
-  color: rgba(230, 216, 184, 0.45);
+  color: rgba(230, 216, 184, 0.75);
 }
 
 .timeline-detail {
@@ -1833,7 +1865,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 13px;
   line-height: 1.5;
-  color: rgba(230, 216, 184, 0.66);
+  color: rgba(230, 216, 184, 0.82);
 }
 
 .timeline-item ul {
@@ -1846,7 +1878,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 13px;
   line-height: 1.5;
-  color: rgba(230, 216, 184, 0.62);
+  color: rgba(230, 216, 184, 0.8);
 }
 
 .about-grid .modal-text {
@@ -1898,7 +1930,7 @@ body.lamp-lit .lamp-glow {
 .project-index-item span {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 9px;
-  color: rgba(230, 216, 184, 0.5);
+  color: rgba(230, 216, 184, 0.76);
   text-align: right;
 }
 
@@ -1908,7 +1940,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 14px;
   line-height: 1.6;
-  color: rgba(230, 216, 184, 0.68);
+  color: rgba(230, 216, 184, 0.84);
 }
 
 /* --------------------------------------------------------------- puzzle bits */
@@ -2064,7 +2096,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 11px;
   line-height: 1.5;
-  color: rgba(228, 201, 139, 0.68);
+  color: rgba(228, 201, 139, 0.85);
   text-align: center;
 }
 
@@ -2420,7 +2452,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 13px;
   line-height: 1.5;
-  color: rgba(230, 216, 184, 0.62);
+  color: rgba(230, 216, 184, 0.8);
 }
 
 .item-hero {
@@ -2449,7 +2481,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 15px;
   line-height: 1.55;
-  color: rgba(230, 216, 184, 0.72);
+  color: rgba(230, 216, 184, 0.85);
 }
 
 /* --------------------------------------------------------------------- ending */
@@ -2494,9 +2526,9 @@ body.lamp-lit .lamp-glow {
   top: 22px;
   right: 26px;
   padding: 6px 10px;
-  border: 1px solid rgba(200, 169, 110, 0.22);
+  border: 1px solid rgba(200, 169, 110, 0.35);
   background: transparent;
-  color: rgba(230, 216, 184, 0.45);
+  color: rgba(230, 216, 184, 0.78);
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -2618,7 +2650,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-style: italic;
   font-size: clamp(13px, 1.2vw, 15px);
-  color: rgba(230, 216, 184, 0.5);
+  color: rgba(230, 216, 184, 0.78);
 }
 
 .ending-links {
@@ -2653,7 +2685,7 @@ body.lamp-lit .lamp-glow {
   font-family: "IM Fell DW Pica", Georgia, serif;
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: rgba(228, 201, 139, 0.45);
+  color: rgba(228, 201, 139, 0.78);
 }
 
 .ending-actions {
@@ -2816,8 +2848,10 @@ body.ending-open {
 
 @media (max-height: 520px) and (orientation: landscape) {
   .hud-top {
-    padding-top: 10px;
-    padding-bottom: 8px;
+    padding-top: calc(10px + env(safe-area-inset-top, 0));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0));
+    padding-left: calc(16px + env(safe-area-inset-left, 0));
+    padding-right: calc(16px + env(safe-area-inset-right, 0));
   }
 
   .hud-brand-sub {
@@ -2833,7 +2867,7 @@ body.ending-open {
   }
 
   .inventory-wrap {
-    bottom: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0));
   }
 
   .inventory-slot {
@@ -2862,6 +2896,20 @@ body.ending-open {
   }
 }
 
+@media (pointer: coarse) {
+  .hud-btn,
+  .hud-btn-small {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .inventory-slot {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .film-grain,
   .film-flicker,
@@ -2870,20 +2918,54 @@ body.ending-open {
   .fan-blades,
   .fan-eye-iris,
   .cube-art svg,
+  .ending-cube,
   .ending-cube svg,
+  .ending::before,
   .shard-pair svg,
-  .hotspot.ready::after {
+  .hotspot.ready::after,
+  .location-tag.pulse .location-name,
+  .inventory-wrap,
+  .inventory-slot,
+  .room-view.flicker,
+  .room-view.glitch,
+  .room-view.ripple::after,
+  .room-view.walls-listen::after,
+  .passing-shadow,
+  .window-figure,
+  .modal-card.shake,
+  .clock-face.wrong {
     animation: none !important;
   }
 
-  .hud {
+  .hud,
+  .ending-cube,
+  .ending-line.show,
+  .ending-message.show {
     animation: none;
     opacity: 1;
+    transform: none;
   }
 
   .ending,
+  .ending-line,
+  .ending-message,
+  .ending-links a,
+  .hud-btn,
+  .btn,
+  .journal-tab,
+  .memory-progress span,
+  .inventory-slot,
+  .inventory-name,
+  .wall-clock-solved,
+  .hotspot,
+  .hotspot-label,
+  .hidden-rune,
+  .project-card,
+  .lamp-glow,
+  .fan-eye,
   .modal-backdrop,
   .modal-card,
+  .modal-close,
   .hint-toast,
   .memory-toast {
     transition-duration: 0.01ms !important;

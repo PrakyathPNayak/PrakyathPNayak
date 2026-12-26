@@ -880,6 +880,7 @@
 
   const CubeAudio = {
     init() {
+      if (S.muted) return false;
       if (!ensure()) return false;
       if (!S.started) {
         S.started = true;
@@ -888,7 +889,13 @@
         conduct();
         window.setInterval(conduct, 600);
       }
-      return true;
+      if (S.master && S.ctx) {
+        S.master.gain.setTargetAtTime(S.muted ? 0 : LEVEL, S.ctx.currentTime, 0.05);
+      }
+      return S.ctx.state === "running";
+    },
+    isRunning() {
+      return !!(S.ctx && S.ctx.state === "running");
     },
     setMuted(m) {
       S.muted = !!m;
@@ -897,7 +904,11 @@
       } catch {
         /* storage may be unavailable */
       }
-      if (S.master) S.master.gain.setTargetAtTime(S.muted ? 0 : LEVEL, S.ctx.currentTime, 0.12);
+      if (!S.muted && !S.started) {
+        this.init();
+      } else if (S.master && S.ctx) {
+        S.master.gain.setTargetAtTime(S.muted ? 0 : LEVEL, S.ctx.currentTime, 0.12);
+      }
       return S.muted;
     },
     toggleMute() {
@@ -911,7 +922,9 @@
       Object.assign(mood, next);
     },
     play(name) {
-      if (S.muted || !fx[name] || !ensure()) return;
+      if (S.muted || !fx[name]) return;
+      if (!S.started) this.init();
+      if (!ensure()) return;
       lift = LIFT[name] || 1;
       fx[name]();
       lift = 1;

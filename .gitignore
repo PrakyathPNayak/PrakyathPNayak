@@ -10,9 +10,18 @@ Thumbs.db
 npm-debug.log*
 .idea/
 .env
+.env.*
 .env.local
+*.pem
+*.key
+*.p12
+*.bak
+*.tmp
 
 # local reference material / personal documents; never serve or commit
 .gameImages/
-images/ApplicationForm-1.pdf
+*.pdf
 __pycache__/
+*.py[cod]
+.venv/
+venv/

@@ -435,15 +435,58 @@ body.observing .hint-toast {
 @media (prefers-reduced-motion: reduce) {
   .telegraph .tg-arm,
   .telegraph .tg-knob,
-  .signal-lamp {
+  .signal-lamp,
+  .easel-spot,
+  .easel-photo,
+  .reveal-figure,
+  .decoder-buttons button {
     transition: none;
   }
 }
 
 /* The speech line never blocks a click: the room behind it stays reachable.
- * Space advances the line instead. */
+ * Space advances the line on keyboards; touch devices get a small button. */
 .hint-toast,
 .hint-toast.show {
   pointer-events: none;
   cursor: default;
+}
+
+.hint-next {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.6em;
+  padding: 0.2em 0.65em;
+  min-height: 36px;
+  min-width: 44px;
+  border: 1px solid rgba(224, 183, 90, 0.72);
+  border-radius: 999px;
+  background: rgba(20, 16, 12, 0.92);
+  color: #f7f4ea;
+  font-family: "IM Fell DW Pica", Georgia, serif;
+  font-size: max(12px, 0.8em);
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.hint-next:focus-visible {
+  outline: 2px solid #e0b75a;
+  outline-offset: 2px;
+}
+
+.hint-next[hidden] {
+  display: none !important;
+}
+
+@media (pointer: coarse) {
+  .hint-toast.more::after {
+    display: none;
+  }
+
+  .hint-next:not([hidden]) {
+    display: inline-flex;
+    pointer-events: auto;
+  }
 }

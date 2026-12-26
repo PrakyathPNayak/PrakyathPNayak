@@ -47,6 +47,7 @@ body {
   .art-toast {
     bottom: 12px;
     padding: 0.6rem 1rem;
+    max-height: 42vh;
     max-height: 42dvh;
     overflow-y: auto;
   }

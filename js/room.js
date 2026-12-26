@@ -182,13 +182,19 @@
     right: document.getElementById("arrow-right"),
   };
 
+  const ASSET_VER = "20261226-1";
+  const withVersion = (url) => {
+    if (!url || /^https?:\/\//i.test(url) || /^\/\//.test(url) || url.includes("?v=")) return url;
+    return `${url}${url.includes("?") ? "&" : "?"}v=${ASSET_VER}`;
+  };
+
   const WALL_SRCS = [
-    "images/wall-doors.webp?v=20261217-1", // 0: the doors
-    "images/wall-workshop.webp?v=20261217-1", // 1: projects, pinned notes, the crooked frame
-    "images/wall-gallery.webp?v=20261217-1", // 2: the gallery
-    "images/wall-study.webp?v=20261217-1", // 3: clock, mirror, safe, desk
+    `images/wall-doors.webp?v=${ASSET_VER}`, // 0: the doors
+    `images/wall-workshop.webp?v=${ASSET_VER}`, // 1: projects, pinned notes, the crooked frame
+    `images/wall-gallery.webp?v=${ASSET_VER}`, // 2: the gallery
+    `images/wall-study.webp?v=${ASSET_VER}`, // 3: clock, mirror, safe, desk
   ];
-  const CEIL_SRC = "images/ceiling.webp?v=20261217-1";
+  const CEIL_SRC = `images/ceiling.webp?v=${ASSET_VER}`;
   const DOOR_WALL = 0;
   const ART_WALL = 2;
   const DOORS = [
@@ -208,6 +214,7 @@
       btn.setAttribute("role", "button");
       btn.setAttribute("tabindex", "0");
       btn.addEventListener("keydown", (ev) => {
+        if (btn.classList.contains("playing")) return;
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
           onArt(i);
@@ -229,12 +236,16 @@
     mat.className = "frame-mat";
 
     const picture = document.createElement("img");
-    picture.src = item.src;
+    picture.src = withVersion(item.src);
     picture.alt = "";
     picture.draggable = false;
     picture.onerror = () => {
-      if (item.fallback && picture.src !== item.fallback) {
-        picture.src = item.fallback;
+      if (item.fallback && !picture.dataset.fallbackTried) {
+        picture.dataset.fallbackTried = "1";
+        picture.onerror = null;
+        picture.src = withVersion(item.fallback);
+      } else {
+        picture.onerror = null;
       }
     };
     mat.appendChild(picture);
@@ -264,7 +275,7 @@
   }
   for (const item of GALLERY_ITEMS) {
     const pre = new Image();
-    pre.src = item.src;
+    pre.src = withVersion(item.src);
   }
 
   let started = false;
@@ -380,7 +391,13 @@
       activeVideoIframe.remove();
       activeVideoIframe = null;
     }
-    artBtns.forEach((btn) => btn.classList.remove("playing"));
+    artBtns.forEach((btn, i) => {
+      btn.classList.remove("playing");
+      if (GALLERY_ITEMS[i].type === "video") {
+        btn.setAttribute("role", "button");
+        btn.setAttribute("tabindex", "0");
+      }
+    });
   }
 
   function showArtToast(item) {
@@ -510,6 +527,9 @@
       if (item.type === "video") {
         const frameEl = artBtns[i];
         frameEl.classList.add("playing");
+        // Avoid nesting an interactive iframe inside role="button".
+        frameEl.removeAttribute("role");
+        frameEl.removeAttribute("tabindex");
         const mat = frameEl.querySelector(".frame-mat");
         if (mat) {
           const iframe = document.createElement("iframe");
@@ -690,7 +710,7 @@
   }
 
   window.addEventListener("keydown", (ev) => {
-    if (!started) return;
+    if (!started || document.body.classList.contains("needs-rotate")) return;
     // The mystery layer owns the keyboard while a modal is open.
     if (document.body.classList.contains("ui-modal")) return;
     if (ev.key === "Escape" && focused !== null) {

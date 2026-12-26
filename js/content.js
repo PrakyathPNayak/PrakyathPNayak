@@ -54,6 +54,7 @@
         subtitle: "A node-based image processing engine",
         stack: ["Rust", "Tauri"],
         status: "alive",
+        repoUrl: "https://github.com/PrakyathPNayak/ambara",
         blurb:
           "A composable, non-destructive visual workflow: every operation is a node, every graph is a small machine.",
         description:
@@ -71,6 +72,7 @@
         subtitle: "Soft bodies, held together by math",
         stack: ["Rust", "XPBD", "Rayon"],
         status: "alive",
+        repoUrl: "https://github.com/nikhilr612/xpbdrs",
         blurb:
           "Extended Position Based Dynamics for soft-body simulation, with cutting, stiffness and real-time pressure.",
         description:
@@ -107,6 +109,7 @@
         subtitle: "Hands, sent across the wire",
         stack: ["C++", "Go", "WebRTC", "Raylib", "RSA-AES"],
         status: "alive",
+        repoUrl: "https://github.com/PrakyathPNayak/VR_WebApp",
         blurb:
           "A low-latency remote desktop for VR: C++ graphics, a Go orchestration backend, hand tracking and end-to-end encryption.",
         description:
@@ -125,6 +128,7 @@
         subtitle: "A room for language models",
         stack: ["Next.js", "TypeScript", "LanceDB", "RAG"],
         status: "alive",
+        repoUrl: "https://github.com/nikhilr612/aiyou",
         blurb:
           "An open-source RAG platform: semantic document search, corrective retrieval, real-time streaming answers.",
         description:
@@ -143,6 +147,7 @@
         subtitle: "The unfinished machine",
         stack: ["in progress"],
         status: "building",
+        repoUrl: "https://github.com/ProjectMalibulul/joduga",
         blurb:
           "A work in progress. Its blueprint is pinned to the board with one corner still curling.",
         description:
